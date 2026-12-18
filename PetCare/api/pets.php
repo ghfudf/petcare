@@ -1,6 +1,6 @@
 <?php
-session_start();
 require_once 'db.php';
+session_start();
 
 if (empty($_SESSION['user'])) {
     http_response_code(401);
