@@ -15,6 +15,25 @@ $userId = (int)$user['user_id'];
 $role   = $user['role'];
 $method = $_SERVER['REQUEST_METHOD'];
 
+// Helper to save a notification in TiDB
+function createNotification(PDO $pdo, int $targetUserId, string $title, string $message, string $type = 'booking'): void
+{
+    try {
+        $stmt = $pdo->prepare("
+            INSERT INTO notifications (user_id, title, message, type, is_read)
+            VALUES (:uid, :title, :msg, :type, 0)
+        ");
+        $stmt->execute([
+            ':uid'   => $targetUserId,
+            ':title' => $title,
+            ':msg'   => $message,
+            ':type'  => $type,
+        ]);
+    } catch (PDOException $e) {
+        error_log('Notification insert failed: ' . $e->getMessage());
+    }
+}
+
 // --- GET APPOINTMENTS (Owners see only their own; Staff/Admin see all) ---
 if ($method === 'GET') {
     try {
@@ -124,10 +143,42 @@ if ($method === 'POST') {
             ':total'      => (float)$input['estimated_total'],
         ]);
 
+        $newApptId = (int)$pdo->lastInsertId();
+
+        // Notify owner about the new booking
+        $infoStmt = $pdo->prepare("
+            SELECT p.name AS pet_name, s.title AS service_title
+            FROM pets p, services s
+            WHERE p.pet_id = :pid AND s.service_id = :sid
+            LIMIT 1
+        ");
+        $infoStmt->execute([':pid' => $petId, ':sid' => (int)$input['service_id']]);
+        $info = $infoStmt->fetch(PDO::FETCH_ASSOC);
+        $petName = $info['pet_name'] ?? 'your pet';
+        $svcName = $info['service_title'] ?? 'your appointment';
+
+        if ($initialStatus === 'Confirmed') {
+            createNotification(
+                $pdo,
+                $ownerId,
+                "Booking {$bookingCode} Confirmed",
+                "{$petName}'s {$svcName} on {$input['appointment_date']} has been scheduled and confirmed by the clinic.",
+                'booking'
+            );
+        } else {
+            createNotification(
+                $pdo,
+                $ownerId,
+                "Booking {$bookingCode} Submitted",
+                "{$petName}'s {$svcName} on {$input['appointment_date']} is pending clinic approval.",
+                'booking'
+            );
+        }
+
         http_response_code(201);
         echo json_encode([
             'status'         => 'created',
-            'appointment_id' => (int)$pdo->lastInsertId(),
+            'appointment_id' => $newApptId,
             'booking_code'   => $bookingCode
         ]);
     } catch (PDOException $e) {
@@ -199,6 +250,66 @@ if ($method === 'PATCH') {
         $sql = "UPDATE appointments SET " . implode(', ', $fields) . " WHERE appointment_id = :id";
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
+
+        // Fetch appointment details to notify the pet owner
+        $apptStmt = $pdo->prepare("
+            SELECT a.owner_id, a.booking_code, a.appointment_date, a.start_time, p.name AS pet_name, s.title AS service_title
+            FROM appointments a
+            JOIN pets p ON a.pet_id = p.pet_id
+            JOIN services s ON a.service_id = s.service_id
+            WHERE a.appointment_id = :id
+            LIMIT 1
+        ");
+        $apptStmt->execute([':id' => $apptId]);
+        $appt = $apptStmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($appt) {
+            $targetOwnerId = (int)$appt['owner_id'];
+            $code          = $appt['booking_code'];
+            $petName       = $appt['pet_name'];
+            $svcName       = $appt['service_title'];
+            $apptDate      = $appt['appointment_date'];
+
+            if (!empty($input['status'])) {
+                $newStatus = $input['status'];
+                if ($newStatus === 'Confirmed') {
+                    createNotification(
+                        $pdo,
+                        $targetOwnerId,
+                        "Appointment {$code} Confirmed!",
+                        "Good news! {$petName}'s {$svcName} on {$apptDate} has been approved and confirmed by the clinic.",
+                        'booking'
+                    );
+                } elseif ($newStatus === 'Cancelled') {
+                    createNotification(
+                        $pdo,
+                        $targetOwnerId,
+                        "Appointment {$code} Cancelled",
+                        "{$petName}'s {$svcName} on {$apptDate} was cancelled by the clinic. Please book another slot if needed.",
+                        'booking'
+                    );
+                } elseif (in_array($newStatus, ['Arrived', 'In Exam', 'Completed'], true)) {
+                    createNotification(
+                        $pdo,
+                        $targetOwnerId,
+                        "Appointment {$code} Update: {$newStatus}",
+                        "{$petName}'s {$svcName} status is now marked as {$newStatus}.",
+                        'booking'
+                    );
+                }
+            }
+
+            if (!empty($input['payment_status']) && $input['payment_status'] === 'Paid') {
+                createNotification(
+                    $pdo,
+                    $targetOwnerId,
+                    "Payment Confirmed ({$code})",
+                    "Your payment for {$petName}'s {$svcName} has been confirmed. You can now print your official receipt.",
+                    'booking'
+                );
+            }
+        }
+
         echo json_encode(['status' => 'updated']);
     } catch (PDOException $e) {
         http_response_code(500);
