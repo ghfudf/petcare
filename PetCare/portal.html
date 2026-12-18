@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetCare — Pet Owner Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            tealPrimary: '#0F766E',
+            tealDark: '#115E59',
+            mintSoft: '#CCFBF1',
+            coralCTA: '#F97316',
+            coralHover: '#EA580C',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F9FAFB; color: #0F172A; }
+    h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .view-section { display: none; animation: fadeIn 0.2s ease-in-out; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .sidebar-collapsed { width: 5rem !important; }
+    .sidebar-collapsed .nav-label, .sidebar-collapsed .brand-text, .sidebar-collapsed .user-meta { display: none; }
+    .sidebar-collapsed .nav-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#F9FAFB]">
+
+  <!-- ==================== MOBILE SIDEBAR BACKDROP ==================== -->
+  <div id="mobileBackdrop" onclick="toggleMobileSidebar()" class="hidden fixed inset-0 z-40 bg-slate-900/50 lg:hidden"></div>
+
+  <!-- ==================== COLLAPSIBLE SIDEBAR ==================== -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-[100dvh] overflow-y-auto w-64 bg-white border-r border-slate-200 flex flex-col justify-between transition-all duration-200 -translate-x-full lg:translate-x-0">
+    <div>
+      <!-- Brand Header -->
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200">
+        <div class="flex items-center gap-2.5 overflow-hidden">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-tealPrimary text-white flex items-center justify-center font-bold text-lg">🐾</div>
+          <span class="brand-text font-heading font-extrabold text-xl tracking-tight text-slate-900">Pet<span class="text-tealPrimary">Care</span></span>
+        </div>
+        <button onclick="toggleSidebarCollapse()" title="Collapse sidebar" class="hidden lg:flex w-7 h-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 text-sm">
+          ⇄
+        </button>
+        <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-500 text-xl">✕</button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="p-3 space-y-1.5 text-sm font-medium">
+        <button onclick="showView('dashboard')" data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+          <span class="text-lg">🏠</span><span class="nav-label">Dashboard</span>
+        </button>
+        <button onclick="startBooking()" data-view="book" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+          <span class="text-lg">📅</span><span class="nav-label">Book Appointment</span>
+        </button>
+        <button onclick="showView('appointments')" data-view="appointments" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+          <span class="text-lg">📋</span><span class="nav-label">My Appointments</span>
+        </button>
+        <button onclick="showView('pets')" data-view="pets" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+          <span class="text-lg">🐶</span><span class="nav-label">My Pets</span>
+        </button>
+        <button onclick="showView('notifications')" data-view="notifications" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition relative">
+          <span class="text-lg">🔔</span><span class="nav-label">Notifications</span>
+          <span id="sidebarNotifBadge" class="hidden nav-label ml-auto bg-coralCTA text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="showView('profile')" data-view="profile" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition">
+          <span class="text-lg">⚙️</span><span class="nav-label">Account Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Owner Footer -->
+    <div class="p-3 border-t border-slate-200 space-y-2">
+      <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-50">
+        <div id="sidebarOwnerInitials" class="w-9 h-9 shrink-0 rounded-full bg-tealPrimary text-white flex items-center justify-center font-bold text-sm">PO</div>
+        <div class="user-meta overflow-hidden">
+          <p class="text-xs font-bold text-slate-900 truncate" id="sidebarOwnerName">Pet Owner</p>
+          <p class="text-[11px] text-slate-500 truncate">Pet Owner</p>
+        </div>
+      </div>
+      <button onclick="logout()" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition">
+        <span>🚪</span><span class="nav-label">Log Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="toggleMobileSidebar()" aria-label="Open menu" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0">☰</button>
+        <h1 id="topBarTitle" class="font-heading font-bold text-base sm:text-xl text-slate-900 truncate">Owner Dashboard</h1>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button onclick="showView('notifications')" aria-label="Notifications" class="relative p-2 rounded-full hover:bg-slate-100 text-slate-600">
+          🔔
+          <span id="topNotifDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-coralCTA rounded-full"></span>
+        </button>
+        <button onclick="startBooking()" class="bg-coralCTA hover:bg-coralHover text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-full shadow-sm transition">
+          + Book<span class="hidden sm:inline"> Visit</span>
+        </button>
+        <button onclick="logout()" class="lg:hidden px-3 py-1.5 rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold transition">
+          Log Out
+        </button>
+      </div>
+    </header>
+
+    <!-- Content Container -->
+    <main class="p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto flex-grow">
+
+      <!-- ==================== 1. OWNER DASHBOARD ==================== -->
+      <section id="view-dashboard" class="view-section active space-y-6">
+        <!-- Quick Actions Banner -->
+        <div class="bg-gradient-to-r from-tealPrimary to-tealDark text-white rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold">Welcome back, <span id="dashOwnerName">Friend</span>!</h2>
+            <p class="text-teal-100 text-sm mt-1">Manage your pets' health records, vaccines, and upcoming visits in one place.</p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="startBooking()" class="bg-coralCTA hover:bg-coralHover text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow transition">
+              Book Appointment
+            </button>
+            <button onclick="openAddPetModal()" class="bg-white/15 hover:bg-white/25 text-white text-sm font-semibold px-5 py-2.5 rounded-full transition">
+              + Add New Pet
+            </button>
+          </div>
+        </div>
+
+        <!-- Next Upcoming Appointment -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-900 text-lg">Next Upcoming Appointment</h3>
+            <button onclick="showView('appointments')" class="text-xs font-semibold text-tealPrimary hover:underline">View all →</button>
+          </div>
+          <div id="dashNextAppointment"></div>
+        </div>
+
+        <!-- Pet Quick-Cards -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-900 text-lg">My Pets &amp; Care Alerts</h3>
+            <button onclick="showView('pets')" class="text-xs font-semibold text-tealPrimary hover:underline">Manage pets →</button>
+          </div>
+          <div id="dashPetCards" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. APPOINTMENT BOOKING WIZARD ==================== -->
+      <section id="view-book" class="view-section">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <!-- Step Indicator -->
+          <div class="mb-8">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+              <span id="wizardStepLabel">Step 1 of 5: Select Pet</span>
+              <span id="wizardStepPercent">20%</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+              <div id="wizardProgress" class="bg-tealPrimary h-full transition-all duration-300" style="width: 20%"></div>
+            </div>
+          </div>
+
+          <!-- Step 1: Select Pet -->
+          <div id="wiz-step-1" class="wiz-step space-y-5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-bold text-slate-900">Who is this appointment for?</h2>
+              <button onclick="openAddPetModal(true)" class="text-xs font-semibold text-tealPrimary bg-mintSoft px-3.5 py-2 rounded-full hover:opacity-90">
+                + Add Pet Inline
+              </button>
+            </div>
+            <div id="wizPetGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+
+          <!-- Step 2: Choose Service & Urgency -->
+          <div id="wiz-step-2" class="wiz-step hidden space-y-6">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 mb-1">Choose Service &amp; Urgency</h2>
+              <p class="text-sm text-slate-500">Select the care your pet needs today.</p>
+            </div>
+            <div class="flex gap-3">
+              <button type="button" onclick="setUrgency('Routine')" id="urgRoutine" class="px-4 py-2 rounded-xl border text-sm font-semibold transition">
+                🟢 Routine Visit
+              </button>
+              <button type="button" onclick="setUrgency('Urgent')" id="urgUrgent" class="px-4 py-2 rounded-xl border text-sm font-semibold transition">
+                🟠 Urgent Care (+$25 priority)
+              </button>
+            </div>
+            <div id="wizServiceGrid" class="grid sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Step 3: Provider, Date & Time -->
+          <div id="wiz-step-3" class="wiz-step hidden space-y-6">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 mb-1">Select Provider, Date &amp; Time</h2>
+              <p class="text-sm text-slate-500">Pick your preferred vet/groomer and an available slot.</p>
+            </div>
+            <div class="grid md:grid-cols-2 gap-6">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Preferred Provider</label>
+                <select id="wizProvider" onchange="setProvider(this.value)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-tealPrimary"></select>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">Appointment Date</label>
+                <input id="wizDate" type="date" onchange="bookingState.date = this.value" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tealPrimary" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-2">Available Time Slots</label>
+              <div id="wizTimeSlots" class="flex flex-wrap gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- Step 4: Symptoms & Notes -->
+          <div id="wiz-step-4" class="wiz-step hidden space-y-6">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 mb-1">Symptoms &amp; Notes</h2>
+              <p class="text-sm text-slate-500">Help your vet prepare before you arrive (optional).</p>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-2">Select any symptoms</label>
+              <div id="wizSymptoms" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-2">Additional Notes</label>
+              <textarea id="wizNotes" rows="3" oninput="bookingState.notes = this.value" placeholder="Describe behavior changes, diet, or questions for the vet..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tealPrimary"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-2">Upload Photo (e.g., rash, injury — optional)</label>
+              <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-mintSoft file:text-tealPrimary hover:file:opacity-90" />
+              <div id="wizPhotoPreview" class="mt-3 hidden">
+                <img id="wizPhotoImg" src="" alt="Uploaded preview" class="h-28 rounded-xl border border-slate-200 object-cover" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 5: Review & Confirm -->
+          <div id="wiz-step-5" class="wiz-step hidden space-y-6">
+            <h2 class="text-xl font-bold text-slate-900">Review &amp; Confirm Booking</h2>
+            <div id="wizReviewBox" class="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3 text-sm"></div>
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input id="wizDepositCheck" type="checkbox" class="rounded text-tealPrimary focus:ring-tealPrimary" />
+              <span>Pay optional $20 booking deposit now (deducted from final clinic bill)</span>
+            </label>
+          </div>
+
+          <!-- Wizard Footer Controls -->
+          <div class="mt-8 pt-5 border-t border-slate-200 flex items-center justify-between">
+            <button id="wizBackBtn" onclick="changeWizStep(-1)" class="px-5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
+              ← Back
+            </button>
+            <button id="wizNextBtn" onclick="changeWizStep(1)" class="px-6 py-2.5 rounded-xl bg-tealPrimary hover:bg-tealDark text-white text-sm font-semibold transition">
+              Next Step →
+            </button>
+            <button id="wizConfirmBtn" onclick="confirmBooking()" class="hidden px-6 py-2.5 rounded-xl bg-coralCTA hover:bg-coralHover text-white text-sm font-semibold shadow-sm transition">
+              Confirm Booking ✓
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. MY APPOINTMENTS ==================== -->
+      <section id="view-appointments" class="view-section space-y-6">
+        <div class="flex flex-wrap gap-2" id="apptTabs"></div>
+        <div id="appointmentsList" class="space-y-4"></div>
+      </section>
+
+      <!-- ==================== 4. MY PETS DIRECTORY & PROFILE ==================== -->
+      <section id="view-pets" class="view-section space-y-6">
+        <!-- Directory View -->
+        <div id="petsDirectoryView" class="space-y-5">
+          <div class="flex items-center justify-between">
+            <p class="text-sm text-slate-600">Select a pet to view their vaccination tracker and medical history.</p>
+            <button onclick="openAddPetModal()" class="bg-tealPrimary hover:bg-tealDark text-white text-sm font-semibold px-4 py-2 rounded-full transition">
+              + Add New Pet
+            </button>
+          </div>
+          <div id="petsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+
+        <!-- Individual Pet Profile View -->
+        <div id="petProfileView" class="hidden space-y-6">
+          <button onclick="closePetProfile()" class="text-sm font-semibold text-tealPrimary hover:underline">← Back to My Pets</button>
+          <div id="petProfileContent"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. NOTIFICATIONS ==================== -->
+      <section id="view-notifications" class="view-section space-y-4">
+        <div class="flex items-center justify-between">
+          <p class="text-sm text-slate-600">Booking confirmations, reminders, and vaccination alerts.</p>
+          <button onclick="markAllRead()" class="text-xs font-semibold text-tealPrimary hover:underline">Mark all as read</button>
+        </div>
+        <div id="notificationsList" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== 6. ACCOUNT SETTINGS ==================== -->
+      <section id="view-profile" class="view-section">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 max-w-2xl">
+          <h2 class="text-xl font-bold text-slate-900 mb-5">Account &amp; Notification Settings</h2>
+          <form onsubmit="saveAccountSettings(event)" class="space-y-4 text-sm">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Full Name</label>
+                <input id="accName" type="text" value="" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-medium text-slate-700 mb-1">Phone Number</label>
+                <input id="accPhone" type="tel" placeholder="(09XX) XXX-XXXX" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Email Address</label>
+              <input id="accEmail" type="email" value="" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Emergency Contact</label>
+              <input type="text" placeholder="Name & Phone Number" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div class="pt-2 space-y-2">
+              <p class="font-semibold text-slate-800">Reminder Preferences</p>
+              <label class="flex items-center gap-2"><input type="checkbox" checked /> Email 24-hour appointment reminders</label>
+              <label class="flex items-center gap-2"><input type="checkbox" checked /> SMS vaccination due alerts</label>
+            </div>
+            <button type="submit" class="bg-tealPrimary hover:bg-tealDark text-white font-semibold px-6 py-2.5 rounded-xl transition">
+              Save Changes
+            </button>
+            <span id="accSavedMsg" class="hidden ml-3 text-tealPrimary font-semibold">✓ Saved!</span>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== APPOINTMENT DETAIL DRAWER ==================== -->
+  <div id="apptDrawer" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex justify-end">
+    <div class="bg-white w-full max-w-md h-full p-6 overflow-y-auto shadow-2xl flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+          <h3 class="font-bold text-lg text-slate-900">Appointment Details</h3>
+          <button onclick="closeDrawer()" class="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+        </div>
+        <div id="apptDrawerContent" class="py-5 space-y-4 text-sm"></div>
+      </div>
+      <div id="apptDrawerActions" class="pt-4 border-t border-slate-200 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD PET MODAL ==================== -->
+  <div id="addPetModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
+      <button onclick="closeAddPetModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">✕</button>
+      <h3 class="text-xl font-bold text-slate-900 mb-4">Add New Pet</h3>
+      <form onsubmit="handleAddPet(event)" class="space-y-3.5 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Pet Name</label>
+            <input required id="newPetName" type="text" placeholder="e.g., Bella" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Species</label>
+            <select id="newPetSpecies" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option>Dog</option>
+              <option>Cat</option>
+              <option>Rabbit</option>
+              <option>Bird</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Breed</label>
+            <input required id="newPetBreed" type="text" placeholder="e.g., Corgi" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Sex</label>
+            <select id="newPetSex" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option>Female</option>
+              <option>Male</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Date of Birth</label>
+            <input required id="newPetDob" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Weight (kg)</label>
+            <input required id="newPetWeight" type="number" step="0.1" min="0.1" placeholder="12.5" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Known Allergies</label>
+          <input id="newPetAllergies" type="text" placeholder="None or list allergies" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <button type="submit" class="w-full bg-tealPrimary hover:bg-tealDark text-white font-semibold py-2.5 rounded-xl transition">
+          Save Pet Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // Updated dynamically by checkSession()
+    let CURRENT_OWNER_ID = null;
+    let CURRENT_OWNER_NAME = '';
+
+    let pets = [];
+    let appointments = [];
+    let servicesList = [];
+    let notifications = [];
+
+    // Matches your real team in index.html (id: null avoids fk_appt_staff errors when staff_profiles is empty)
+    const providersList = [
+      { id: null, label: 'First Available' },
+      { id: null, label: 'Reijane Aylo (Clinic Director / Master Admin)' },
+      { id: null, label: 'Alfie Hilario (Dermatology & Allergies)' },
+      { id: null, label: 'Joe Vincent Bernal (Exotics & Small Mammals)' },
+      { id: null, label: 'RHPrincess Alarcon-Caupit Duron (Master Groomer)' }
+    ];
+
+    const timeSlots = ['09:00 AM', '09:45 AM', '10:30 AM', '11:30 AM', '01:30 PM', '02:30 PM', '04:00 PM'];
+    const symptomTags = ['Lethargy', 'Loss of Appetite', 'Itching / Skin Rash', 'Limping', 'Coughing / Sneezing', 'Ear Scratching', 'Digestive Upset'];
+
+    let activeApptTab = 'Upcoming';
+    let addPetReturnToWizard = false;
+    let wizardStep = 1;
+    let bookingState = {};
+
+    // --- HELPERS ---
+    function speciesIcon(species) {
+      const icons = { Dog: '🐶', Cat: '🐱', Rabbit: '🐰', Bird: '🐦' };
+      return icons[species] || '🐾';
+    }
+
+    function formatTime12h(timeStr) {
+      if (!timeStr) return '';
+      const [h, m] = timeStr.split(':');
+      const hour = parseInt(h, 10);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const hour12 = hour % 12 || 12;
+      return `${String(hour12).padStart(2, '0')}:${m} ${ampm}`;
+    }
+
+    function toSqlTime24h(slot) {
+      const [time, modifier] = slot.split(' ');
+      let [hours, minutes] = time.split(':').map(Number);
+      if (modifier === 'PM' && hours !== 12) hours += 12;
+      if (modifier === 'AM' && hours === 12) hours = 0;
+      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
+    }
+
+    function getLocalDateISO(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+    }
+
+    // --- LIVE API LOADERS ---
+    async function loadPets() {
+      try {
+        const res = await fetch('api/pets.php');
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load pets');
+
+        pets = json.data.map(row => {
+          const overdueVac = (row.vaccines || []).find(v => v.status === 'Overdue');
+          return {
+            id: Number(row.pet_id),
+            name: row.name,
+            species: row.species,
+            breed: row.breed,
+            sex: row.sex,
+            dob: row.date_of_birth,
+            weight: `${row.weight_kg} kg`,
+            microchip: row.microchip_id || 'Not registered',
+            allergies: row.allergies || 'None',
+            avatar: speciesIcon(row.species),
+            alert: overdueVac ? `${overdueVac.vaccine_name} Overdue` : '',
+            vaccines: (row.vaccines || []).map(v => ({
+              name: v.vaccine_name,
+              date: v.date_given,
+              nextDue: v.next_due_date,
+              status: v.status
+            })),
+            history: (row.history || []).map(h => ({
+              date: h.visit_date,
+              service: 'Clinic Visit',
+              vet: h.vet_name,
+              notes: [h.diagnosis, h.prescription].filter(Boolean).join(' — ')
+            }))
+          };
+        });
+
+        renderDashboard();
+        renderPetsDirectory();
+      } catch (err) {
+        console.error('Error loading pets:', err);
+      }
+    }
+
+    async function loadServices() {
+      try {
+        const res = await fetch('api/services.php?active=1');
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load services');
+
+        servicesList = json.data.map(s => ({
+          id: Number(s.service_id),
+          title: s.title,
+          cat: s.category,
+          duration: Number(s.duration_minutes) >= 1440 ? 'Per Night' : `${s.duration_minutes} mins`,
+          price: Number(s.base_price)
+        }));
+      } catch (err) {
+        console.error('Error loading services:', err);
+      }
+    }
+
+    async function loadAppointments() {
+      try {
+        const res = await fetch('api/appointments.php');
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load');
+
+        appointments = json.data.map(row => ({
+          dbId: Number(row.appointment_id),
+          id: row.booking_code,
+          petId: Number(row.pet_id),
+          petName: row.pet_name,
+          petBreed: row.pet_breed,
+          service: row.service_title,
+          urgency: row.urgency,
+          provider: row.provider_name || 'First Available',
+          date: row.appointment_date,
+          time: formatTime12h(row.start_time),
+          price: Number(row.estimated_total),
+          status: row.status === 'Pending' ? 'Pending Approval' : row.status,
+          paymentStatus: row.payment_status || 'Unpaid',
+          notes: row.owner_notes || '',
+          vetNotes: ''
+        }));
+
+        renderDashboard();
+        renderAppointments();
+      } catch (err) {
+        console.error('Error loading appointments:', err);
+      }
+    }
+
+    // --- NAVIGATION & LAYOUT ---
+    const viewTitles = {
+      dashboard: 'Owner Dashboard',
+      book: 'Book an Appointment',
+      appointments: 'My Appointments',
+      pets: 'My Pets',
+      notifications: 'Notifications & Reminders',
+      profile: 'Account Settings'
+    };
+
+    function showView(viewId) {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewId).classList.add('active');
+      document.getElementById('topBarTitle').textContent = viewTitles[viewId] || 'PetCare';
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === viewId;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-mintSoft text-tealPrimary font-semibold transition'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition';
+      });
+
+      if (viewId === 'dashboard') renderDashboard();
+      if (viewId === 'appointments') renderAppointments();
+      if (viewId === 'pets') { closePetProfile(); renderPetsDirectory(); }
+      if (viewId === 'notifications') renderNotifications();
+
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('mobileBackdrop').classList.add('hidden');
+    }
+
+    function toggleSidebarCollapse() { document.getElementById('sidebar').classList.toggle('sidebar-collapsed'); }
+    function toggleMobileSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('mobileBackdrop').classList.toggle('hidden');
+    }
+
+    function getPet(id, fallbackName = 'Unknown', fallbackBreed = '') {
+      return pets.find(p => p.id === id) || { name: fallbackName, avatar: '🐾', breed: fallbackBreed };
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Confirmed': 'bg-mintSoft text-tealPrimary',
+        'Arrived': 'bg-blue-100 text-blue-700',
+        'In Exam': 'bg-purple-100 text-purple-700',
+        'Pending Approval': 'bg-amber-100 text-amber-800',
+        'Completed': 'bg-slate-100 text-slate-700',
+        'Cancelled': 'bg-red-100 text-red-700'
+      };
+      return `<span class="text-xs font-bold px-2.5 py-1 rounded-full ${map[status] || 'bg-slate-100'}">${status}</span>`;
+    }
+
+    function paymentBadge(ps) {
+      if (ps === 'Paid') return '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">✓ Paid</span>';
+      if (ps && ps.includes('Deposit')) return `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${ps}</span>`;
+      return '<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Unpaid</span>';
+    }
+
+    // --- 1. DASHBOARD ---
+    function renderDashboard() {
+      const next = appointments.find(a => ['Confirmed', 'Pending Approval', 'Arrived', 'In Exam'].includes(a.status));
+      const nextBox = document.getElementById('dashNextAppointment');
+      if (next) {
+        const pet = getPet(next.petId, next.petName, next.petBreed);
+        nextBox.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-mintSoft flex items-center justify-center text-2xl shrink-0">${pet.avatar}</div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="font-bold text-slate-900">${next.service}</h4>
+                  ${statusBadge(next.status)}
+                  ${paymentBadge(next.paymentStatus)}
+                </div>
+                <p class="text-sm text-slate-600 mt-1"><strong>${pet.name}</strong> • with ${next.provider}</p>
+                <p class="text-xs font-medium text-tealPrimary mt-1">📅 ${next.date} at ${next.time}</p>
+              </div>
+            </div>
+            <button onclick="openApptDrawer('${next.id}')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              View Details
+            </button>
+          </div>`;
+      } else {
+        nextBox.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No upcoming appointments. <button onclick="startBooking()" class="text-tealPrimary font-semibold underline ml-1">Book one now</button></div>`;
+      }
+
+      document.getElementById('dashPetCards').innerHTML = pets.length ? pets.map(p => `
+        <div onclick="openPetProfile(${p.id})" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-5 hover:border-tealPrimary hover:shadow-md transition">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-2xl">${p.avatar}</div>
+            <div>
+              <h4 class="font-bold text-slate-900">${p.name}</h4>
+              <p class="text-xs text-slate-500">${p.breed} • ${p.weight}</p>
+            </div>
+          </div>
+          ${p.alert ? `<div class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-700">⚠️ ${p.alert}</div>` : '<div class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-mintSoft text-tealPrimary">✓ Profile active</div>'}
+        </div>
+      `).join('') : `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No pets added yet. <button onclick="openAddPetModal()" class="text-tealPrimary font-semibold underline ml-1">Add your first pet</button></div>`;
+    }
+
+    // --- 2. BOOKING WIZARD ---
+    function startBooking(preselectPetId = null) {
+      if (!pets.length) {
+        alert('Please add a pet profile first before booking an appointment.');
+        openAddPetModal(true);
+        return;
+      }
+      if (!servicesList.length) {
+        alert('No active services available yet.');
+        return;
+      }
+      const today = getLocalDateISO();
+      const takenToday = appointments
+        .filter(a => a.date === today && a.status !== 'Cancelled')
+        .map(a => a.time);
+      const initialSlot = timeSlots.find(s => !takenToday.includes(s)) || timeSlots[2];
+
+      wizardStep = 1;
+      bookingState = {
+        petId: preselectPetId || pets[0].id,
+        serviceId: servicesList[0].id,
+        service: servicesList[0].title,
+        price: servicesList[0].price,
+        urgency: 'Routine',
+        providerIdx: 0,
+        staffId: null,
+        providerLabel: providersList[0].label,
+        date: today,
+        time: initialSlot,
+        symptoms: [],
+        notes: '',
+        photoName: ''
+      };
+      document.getElementById('wizNotes').value = '';
+      document.getElementById('wizPhotoPreview').classList.add('hidden');
+      document.getElementById('wizDepositCheck').checked = false;
+      showView('book');
+      renderWizard();
+    }
+
+    function setProvider(selectedIdx) {
+      const idx = Number(selectedIdx);
+      const p = providersList[idx];
+      bookingState.providerIdx = idx;
+      bookingState.staffId = p.id;
+      bookingState.providerLabel = p.label;
+    }
+
+    function renderWizard() {
+      const labels = ['Select Pet', 'Choose Service & Urgency', 'Provider, Date & Time', 'Symptoms & Notes', 'Review & Confirm'];
+      document.getElementById('wizardStepLabel').textContent = `Step ${wizardStep} of 5: ${labels[wizardStep - 1]}`;
+      document.getElementById('wizardStepPercent').textContent = `${wizardStep * 20}%`;
+      document.getElementById('wizardProgress').style.width = `${wizardStep * 20}%`;
+
+      document.querySelectorAll('.wiz-step').forEach((el, idx) => {
+        el.classList.toggle('hidden', idx + 1 !== wizardStep);
+      });
+
+      document.getElementById('wizBackBtn').disabled = wizardStep === 1;
+      document.getElementById('wizNextBtn').classList.toggle('hidden', wizardStep === 5);
+      document.getElementById('wizConfirmBtn').classList.toggle('hidden', wizardStep !== 5);
+
+      if (wizardStep === 1) {
+        document.getElementById('wizPetGrid').innerHTML = pets.map(p => `
+          <div onclick="bookingState.petId=${p.id}; renderWizard();" class="cursor-pointer p-4 rounded-2xl border-2 transition ${bookingState.petId === p.id ? 'border-tealPrimary bg-mintSoft/30' : 'border-slate-200 hover:border-slate-300'}">
+            <div class="text-3xl mb-2">${p.avatar}</div>
+            <p class="font-bold text-slate-900">${p.name}</p>
+            <p class="text-xs text-slate-500">${p.species} • ${p.breed}</p>
+          </div>
+        `).join('');
+      }
+
+      if (wizardStep === 2) {
+        document.getElementById('urgRoutine').className = bookingState.urgency === 'Routine'
+          ? 'px-4 py-2 rounded-xl border-2 border-tealPrimary bg-mintSoft/40 text-tealPrimary text-sm font-semibold'
+          : 'px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold';
+        document.getElementById('urgUrgent').className = bookingState.urgency === 'Urgent'
+          ? 'px-4 py-2 rounded-xl border-2 border-coralCTA bg-orange-50 text-coralCTA text-sm font-semibold'
+          : 'px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold';
+
+        document.getElementById('wizServiceGrid').innerHTML = servicesList.map(s => `
+          <div onclick="bookingState.serviceId=${s.id}; bookingState.service='${s.title.replace(/'/g, "\\'")}'; bookingState.price=${s.price}; renderWizard();" class="cursor-pointer p-4 rounded-2xl border-2 transition flex justify-between items-center ${bookingState.serviceId === s.id ? 'border-tealPrimary bg-mintSoft/30' : 'border-slate-200 hover:border-slate-300'}">
+            <div>
+              <p class="font-bold text-slate-900 text-sm">${s.title}</p>
+              <p class="text-xs text-slate-500">${s.cat} • ${s.duration}</p>
+            </div>
+            <span class="font-extrabold text-tealPrimary">$${s.price}</span>
+          </div>
+        `).join('');
+      }
+
+      if (wizardStep === 3) {
+        document.getElementById('wizProvider').innerHTML = providersList.map((pr, idx) =>
+          `<option value="${idx}" ${bookingState.providerIdx === idx ? 'selected' : ''}>${pr.label}</option>`
+        ).join('');
+        const dateInput = document.getElementById('wizDate');
+        dateInput.value = bookingState.date;
+        dateInput.onchange = () => {
+          bookingState.date = dateInput.value;
+          const bookedTimes = appointments
+            .filter(a => a.date === bookingState.date && a.status !== 'Cancelled')
+            .map(a => a.time);
+          if (bookedTimes.includes(bookingState.time)) {
+            const nextFree = timeSlots.find(s => !bookedTimes.includes(s));
+            bookingState.time = nextFree || '';
+          }
+          renderWizard();
+        };
+
+        const bookedSlots = appointments
+          .filter(a => a.date === bookingState.date && a.status !== 'Cancelled')
+          .map(a => a.time);
+
+        document.getElementById('wizTimeSlots').innerHTML = timeSlots.map(slot => {
+          const taken = bookedSlots.includes(slot);
+          if (taken) {
+            return `<button type="button" disabled class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed">${slot} (Booked)</button>`;
+          }
+          const active = bookingState.time === slot;
+          return `<button type="button" onclick="bookingState.time='${slot}'; renderWizard();" class="px-4 py-2 rounded-xl text-xs font-semibold border transition ${active ? 'bg-tealPrimary text-white border-tealPrimary' : 'bg-white text-slate-700 border-slate-300 hover:border-tealPrimary'}">${slot}</button>`;
+        }).join('');
+      }
+
+      if (wizardStep === 4) {
+        document.getElementById('wizSymptoms').innerHTML = symptomTags.map(tag => {
+          const selected = bookingState.symptoms.includes(tag);
+          return `<button type="button" onclick="toggleSymptom('${tag}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${selected ? 'bg-tealPrimary text-white border-tealPrimary' : 'bg-white text-slate-600 border-slate-300'}">${selected ? '✓ ' : ''}${tag}</button>`;
+        }).join('');
+      }
+
+      if (wizardStep === 5) {
+        const pet = getPet(bookingState.petId);
+        const total = bookingState.price + (bookingState.urgency === 'Urgent' ? 25 : 0);
+        document.getElementById('wizReviewBox').innerHTML = `
+          <div class="flex justify-between"><span class="text-slate-500">Pet</span><strong class="text-slate-900">${pet.avatar} ${pet.name} (${pet.breed})</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Service</span><strong class="text-slate-900">${bookingState.service}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Urgency</span><strong class="text-slate-900">${bookingState.urgency}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Provider</span><strong class="text-slate-900">${bookingState.providerLabel}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Date &amp; Time</span><strong class="text-tealPrimary">${bookingState.date} at ${bookingState.time}</strong></div>
+          <div class="flex justify-between"><span class="text-slate-500">Symptoms</span><strong class="text-slate-900">${bookingState.symptoms.length ? bookingState.symptoms.join(', ') : 'None reported'}</strong></div>
+          ${bookingState.notes ? `<div class="pt-2 border-t border-slate-200"><span class="text-slate-500 block text-xs">Notes:</span><p class="text-slate-800">${bookingState.notes}</p></div>` : ''}
+          <div class="pt-3 border-t border-slate-200 flex justify-between text-base"><span class="font-bold text-slate-900">Estimated Total</span><span class="font-extrabold text-tealPrimary">$${total}</span></div>
+        `;
+      }
+    }
+
+    function setUrgency(u) { bookingState.urgency = u; renderWizard(); }
+    function toggleSymptom(tag) {
+      const idx = bookingState.symptoms.indexOf(tag);
+      if (idx >= 0) bookingState.symptoms.splice(idx, 1);
+      else bookingState.symptoms.push(tag);
+      renderWizard();
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      bookingState.photoName = file.name;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('wizPhotoImg').src = ev.target.result;
+        document.getElementById('wizPhotoPreview').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function changeWizStep(delta) {
+      if (delta > 0 && wizardStep === 3 && !bookingState.time) {
+        alert('Please choose an available time slot on your selected date.');
+        return;
+      }
+      wizardStep = Math.min(5, Math.max(1, wizardStep + delta));
+      renderWizard();
+    }
+
+    // --- SUBMIT NEW BOOKING TO MYSQL ---
+    async function confirmBooking() {
+      const btn = document.getElementById('wizConfirmBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const total = bookingState.price + (bookingState.urgency === 'Urgent' ? 25 : 0);
+      const preferredNote = bookingState.providerIdx > 0 ? `[Preferred: ${bookingState.providerLabel}] ` : '';
+      const depositChecked = document.getElementById('wizDepositCheck').checked;
+      const payload = {
+        pet_id: bookingState.petId,
+        owner_id: CURRENT_OWNER_ID,
+        service_id: bookingState.serviceId,
+        staff_id: null,
+        appointment_date: bookingState.date,
+        start_time: toSqlTime24h(bookingState.time),
+        urgency: bookingState.urgency,
+        symptoms: bookingState.symptoms,
+        owner_notes: (preferredNote + bookingState.notes).trim(),
+        estimated_total: total,
+        payment_status: depositChecked ? 'Deposit Paid ($20)' : 'Unpaid'
+      };
+
+      try {
+        const res = await fetch('api/appointments.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const json = await parseJsonSafe(res);
+
+        if (res.ok && json.status === 'created') {
+          notifications.unshift({
+            id: Date.now(),
+            title: `Booking ${json.booking_code} Submitted`,
+            body: `${getPet(bookingState.petId).name}’s ${bookingState.service} on ${bookingState.date} at ${bookingState.time} is pending approval.`,
+            time: 'Just now',
+            unread: true
+          });
+          updateNotifBadge();
+          await loadAppointments();
+          activeApptTab = 'Pending Approval';
+          showView('appointments');
+        } else {
+          alert('Could not book slot: ' + (json.error || 'Unknown error'));
+        }
+      } catch (err) {
+        console.error('Booking submission error:', err);
+        alert('Booking error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirm Booking ✓';
+      }
+    }
+
+    // --- 3. MY APPOINTMENTS ---
+    function renderAppointments() {
+      const tabs = [
+        { key: 'Upcoming', filter: a => ['Confirmed', 'Arrived', 'In Exam'].includes(a.status) },
+        { key: 'Pending Approval', filter: a => a.status === 'Pending Approval' },
+        { key: 'Past', filter: a => a.status === 'Completed' },
+        { key: 'Cancelled', filter: a => a.status === 'Cancelled' }
+      ];
+
+      document.getElementById('apptTabs').innerHTML = tabs.map(t => {
+        const count = appointments.filter(t.filter).length;
+        const active = activeApptTab === t.key;
+        return `<button onclick="activeApptTab='${t.key}'; renderAppointments();" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition ${active ? 'bg-tealPrimary text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-tealPrimary'}">${t.key} (${count})</button>`;
+      }).join('');
+
+      const activeFilter = tabs.find(t => t.key === activeApptTab).filter;
+      const list = appointments.filter(activeFilter);
+
+      document.getElementById('appointmentsList').innerHTML = list.length ? list.map(a => {
+        const pet = getPet(a.petId, a.petName, a.petBreed);
+        return `
+          <div onclick="openApptDrawer('${a.id}')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-tealPrimary hover:shadow-sm transition">
+            <div class="flex items-start gap-4">
+              <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">${pet.avatar}</div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-mono text-slate-400">${a.id}</span>
+                  <h4 class="font-bold text-slate-900">${a.service}</h4>
+                  ${statusBadge(a.status)}
+                  ${paymentBadge(a.paymentStatus)}
+                </div>
+                <p class="text-sm text-slate-600 mt-1">${pet.name} • ${a.provider}</p>
+                <p class="text-xs text-slate-500 mt-1">📅 ${a.date} at ${a.time} • Est. $${a.price}</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-tealPrimary">View Details →</span>
+          </div>`;
+      }).join('') : `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No appointments in "${activeApptTab}".</div>`;
+    }
+
+    function openApptDrawer(id) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      const pet = getPet(a.petId, a.petName, a.petBreed);
+      document.getElementById('apptDrawerContent').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-xs text-slate-400">${a.id}</span>
+          ${statusBadge(a.status)}
+        </div>
+        <h4 class="text-xl font-bold text-slate-900">${a.service}</h4>
+        <div class="bg-slate-50 p-4 rounded-xl space-y-2">
+          <p><strong>Pet:</strong> ${pet.avatar} ${pet.name} (${pet.breed})</p>
+          <p><strong>Provider:</strong> ${a.provider}</p>
+          <p><strong>Date &amp; Time:</strong> ${a.date} at ${a.time}</p>
+          <p><strong>Urgency:</strong> ${a.urgency}</p>
+          <p><strong>Estimated Cost:</strong> $${a.price}</p>
+          <p><strong>Payment Status:</strong> ${paymentBadge(a.paymentStatus)}</p>
+        </div>
+        <div>
+          <p class="font-bold text-slate-800 mb-1">Owner Notes</p>
+          <p class="text-slate-600">${a.notes || 'None'}</p>
+        </div>
+      `;
+
+      const canModify = a.status === 'Confirmed' || a.status === 'Pending Approval';
+      const canPrintReceipt = a.status === 'Completed' || a.paymentStatus === 'Paid';
+      document.getElementById('apptDrawerActions').innerHTML = `
+        ${canPrintReceipt ? `<button onclick="printReceipt('${a.id}')" class="w-full bg-tealPrimary hover:bg-tealDark text-white py-2.5 rounded-xl font-semibold text-sm transition">Print / Save Official Receipt</button>` : ''}
+        ${canModify ? `<button onclick="cancelAppt('${a.id}')" class="w-full border border-red-200 text-red-600 hover:bg-red-50 py-2.5 rounded-xl font-semibold text-sm transition">Cancel Appointment</button>` : ''}
+      `;
+      document.getElementById('apptDrawer').classList.remove('hidden');
+    }
+
+    function printReceipt(id) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      const pet = getPet(a.petId, a.petName, a.petBreed);
+      const win = window.open('', '_blank', 'width=600,height=700');
+      if (!win) {
+        alert('Pop-up blocked. Please allow pop-ups for localhost to print your receipt.');
+        return;
+      }
+      win.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>PetCare Receipt — ${a.id}</title>
+          <style>
+            body { font-family: Arial, sans-serif; color: #0F172A; padding: 32px; max-width: 520px; margin: 0 auto; }
+            .header { border-bottom: 2px solid #0F766E; padding-bottom: 14px; margin-bottom: 20px; }
+            .brand { font-size: 22px; font-weight: 800; color: #0F766E; }
+            .sub { font-size: 12px; color: #64748B; margin-top: 4px; }
+            .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E2E8F0; font-size: 14px; }
+            .total { font-size: 18px; font-weight: 800; color: #0F766E; border-bottom: none; padding-top: 14px; }
+            .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #D1FAE5; color: #047857; }
+            .footer { margin-top: 28px; font-size: 11px; color: #64748B; text-align: center; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="brand">🐾 PetCare Veterinary Clinic</div>
+            <div class="sub">TS Building, 3535 Sayre Hwy, Hagkol, Valencia City, 8709 Bukidnon</div>
+            <div class="sub">Official Appointment Receipt • Ref: ${a.id}</div>
+          </div>
+          <div class="row"><span>Client Name</span><strong>${CURRENT_OWNER_NAME}</strong></div>
+          <div class="row"><span>Patient</span><strong>${pet.name} (${pet.breed})</strong></div>
+          <div class="row"><span>Service</span><strong>${a.service}</strong></div>
+          <div class="row"><span>Provider</span><strong>${a.provider}</strong></div>
+          <div class="row"><span>Date &amp; Time</span><strong>${a.date} at ${a.time}</strong></div>
+          <div class="row"><span>Urgency</span><strong>${a.urgency}</strong></div>
+          <div class="row"><span>Payment Status</span><span class="badge">${a.paymentStatus}</span></div>
+          <div class="row total"><span>Total Amount</span><span>$${a.price.toFixed(2)}</span></div>
+          <div class="footer">Thank you for trusting PetCare with your pet's health!</div>
+          <script>window.onload = function() { window.print(); };<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    async function cancelAppt(id) {
+      if (!confirm('Cancel this appointment?')) return;
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+
+      try {
+        const res = await fetch('api/appointments.php', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ appointment_id: a.dbId, status: 'Cancelled' })
+        });
+        const json = await parseJsonSafe(res);
+        if (res.ok && json.status === 'updated') {
+          closeDrawer();
+          await loadAppointments();
+        } else {
+          alert('Could not cancel appointment: ' + (json.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Cancel error: ' + err.message);
+      }
+    }
+
+    function closeDrawer() { document.getElementById('apptDrawer').classList.add('hidden'); }
+
+    // --- 4. MY PETS & INDIVIDUAL PROFILE ---
+    function renderPetsDirectory() {
+      document.getElementById('petsGrid').innerHTML = pets.length ? pets.map(p => `
+        <div onclick="openPetProfile(${p.id})" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-6 hover:border-tealPrimary hover:shadow-md transition">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-14 h-14 rounded-2xl bg-mintSoft flex items-center justify-center text-3xl">${p.avatar}</div>
+            <div>
+              <h3 class="font-bold text-lg text-slate-900">${p.name}</h3>
+              <p class="text-xs text-slate-500">${p.species} • ${p.breed}</p>
+            </div>
+          </div>
+          <div class="text-xs text-slate-600 space-y-1 mb-4">
+            <p><strong>DOB:</strong> ${p.dob} • <strong>Sex:</strong> ${p.sex}</p>
+            <p><strong>Weight:</strong> ${p.weight}</p>
+          </div>
+          <span class="text-xs font-semibold text-tealPrimary">Open Medical Profile →</span>
+        </div>
+      `).join('') : '<p class="col-span-full text-sm text-slate-500">You have not added any pets yet. Click "+ Add New Pet" to get started.</p>';
+    }
+
+    function openPetProfile(petId) {
+      const p = getPet(petId);
+      showView('pets');
+      document.getElementById('petsDirectoryView').classList.add('hidden');
+      document.getElementById('petProfileView').classList.remove('hidden');
+
+      document.getElementById('petProfileContent').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-mintSoft flex items-center justify-center text-4xl">${p.avatar}</div>
+            <div>
+              <h2 class="text-2xl font-extrabold text-slate-900">${p.name}</h2>
+              <p class="text-sm text-slate-600">${p.species} • ${p.breed} • ${p.sex}</p>
+            </div>
+          </div>
+          <button onclick="startBooking(${p.id})" class="bg-coralCTA hover:bg-coralHover text-white text-sm font-semibold px-5 py-2.5 rounded-full">
+            Book Visit for ${p.name}
+          </button>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3 text-sm">
+            <h3 class="font-bold text-base text-slate-900 mb-2">Basic Information</h3>
+            <p><span class="text-slate-500">Date of Birth:</span> <strong class="float-right">${p.dob}</strong></p>
+            <p><span class="text-slate-500">Weight:</span> <strong class="float-right">${p.weight}</strong></p>
+            <p><span class="text-slate-500">Microchip ID:</span> <strong class="float-right font-mono text-xs">${p.microchip}</strong></p>
+            <p><span class="text-slate-500">Allergies:</span> <strong class="float-right text-red-600">${p.allergies}</strong></p>
+          </div>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6">
+            <h3 class="font-bold text-base text-slate-900 mb-4">Vaccination Tracker</h3>
+            <div class="space-y-3">
+              ${p.vaccines.map(v => `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+                  <div>
+                    <p class="font-bold text-slate-900">${v.name}</p>
+                    <p class="text-xs text-slate-500">Given: ${v.date} • Next Due: ${v.nextDue}</p>
+                  </div>
+                  <span class="mt-2 sm:mt-0 w-fit text-xs font-bold px-3 py-1 rounded-full ${v.status === 'Overdue' ? 'bg-red-100 text-red-700' : 'bg-mintSoft text-tealPrimary'}">${v.status}</span>
+                </div>
+              `).join('') || '<p class="text-sm text-slate-500">No vaccinations recorded yet.</p>'}
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 mt-6">
+          <h3 class="font-bold text-base text-slate-900 mb-4">Medical &amp; Visit History</h3>
+          <div class="space-y-4">
+            ${p.history.map(h => `
+              <div class="border-l-2 border-tealPrimary pl-4 py-1">
+                <p class="text-xs font-semibold text-tealPrimary">${h.date} • ${h.vet}</p>
+                <p class="font-bold text-slate-900 text-sm">${h.service}</p>
+                <p class="text-sm text-slate-600 mt-1">${h.notes}</p>
+              </div>
+            `).join('') || '<p class="text-sm text-slate-500">No past visits logged yet.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function closePetProfile() {
+      document.getElementById('petProfileView').classList.add('hidden');
+      document.getElementById('petsDirectoryView').classList.remove('hidden');
+    }
+
+    function openAddPetModal(fromWizard = false) {
+      addPetReturnToWizard = fromWizard;
+      document.getElementById('addPetModal').classList.remove('hidden');
+    }
+    function closeAddPetModal() { document.getElementById('addPetModal').classList.add('hidden'); }
+
+    // --- SAVE NEW PET TO MYSQL ---
+    async function handleAddPet(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('newPetName').value.trim(),
+        species: document.getElementById('newPetSpecies').value,
+        breed: document.getElementById('newPetBreed').value.trim(),
+        sex: document.getElementById('newPetSex').value,
+        date_of_birth: document.getElementById('newPetDob').value,
+        weight_kg: document.getElementById('newPetWeight').value,
+        allergies: document.getElementById('newPetAllergies').value.trim() || 'None'
+      };
+
+      try {
+        const res = await fetch('api/pets.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const json = await parseJsonSafe(res);
+        if (!res.ok || json.status !== 'created') {
+          alert('Could not save pet: ' + (json.error || 'Unknown error'));
+          return;
+        }
+
+        e.target.reset();
+        closeAddPetModal();
+        await loadPets();
+
+        if (addPetReturnToWizard) {
+          startBooking(json.pet_id);
+        }
+      } catch (err) {
+        alert('Error saving pet: ' + err.message);
+      }
+    }
+
+    // --- 5. NOTIFICATIONS & 6. SETTINGS ---
+    function renderNotifications() {
+      document.getElementById('notificationsList').innerHTML = notifications.length ? notifications.map(n => `
+        <div class="bg-white p-4 rounded-2xl border ${n.unread ? 'border-tealPrimary/40 bg-mintSoft/15' : 'border-slate-200'} flex justify-between items-start gap-4">
+          <div>
+            <p class="font-bold text-sm text-slate-900">${n.unread ? '🔵 ' : ''}${n.title}</p>
+            <p class="text-sm text-slate-600 mt-0.5">${n.body}</p>
+          </div>
+          <span class="text-xs text-slate-400 shrink-0">${n.time}</span>
+        </div>
+      `).join('') : '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">No notifications yet.</div>';
+    }
+
+    function markAllRead() {
+      notifications.forEach(n => n.unread = false);
+      updateNotifBadge();
+      renderNotifications();
+    }
+
+    function updateNotifBadge() {
+      const count = notifications.filter(n => n.unread).length;
+      const badge = document.getElementById('sidebarNotifBadge');
+      const dot = document.getElementById('topNotifDot');
+      badge.textContent = count;
+      badge.classList.toggle('hidden', count === 0);
+      dot.classList.toggle('hidden', count === 0);
+    }
+
+    function saveAccountSettings(e) {
+      e.preventDefault();
+      const name = document.getElementById('accName').value;
+      document.getElementById('sidebarOwnerName').textContent = name;
+      document.getElementById('dashOwnerName').textContent = name.split(' ')[0];
+      const msg = document.getElementById('accSavedMsg');
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 2000);
+    }
+
+    // --- SESSION GUARD & LOGOUT ---
+    async function checkSession() {
+      try {
+        const res = await fetch('api/auth.php?action=me');
+        if (!res.ok) { window.location.href = 'login.html'; return; }
+        const json = await parseJsonSafe(res);
+        if (!json.authenticated) { window.location.href = 'login.html'; return; }
+        if (json.user.role !== 'owner') { window.location.href = 'admin.html'; return; }
+
+        CURRENT_OWNER_ID = json.user.user_id;
+        CURRENT_OWNER_NAME = json.user.full_name;
+        document.getElementById('sidebarOwnerName').textContent = json.user.full_name;
+        document.getElementById('dashOwnerName').textContent = json.user.full_name.split(' ')[0];
+        document.getElementById('accName').value = json.user.full_name;
+        document.getElementById('accEmail').value = json.user.email;
+        document.getElementById('accPhone').value = json.user.phone || '';
+        document.getElementById('sidebarOwnerInitials').textContent = json.user.full_name
+          .split(' ')
+          .map(n => n[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2);
+
+        await Promise.all([loadPets(), loadServices()]);
+        await loadAppointments();
+      } catch (err) {
+        window.location.href = 'login.html';
+      }
+    }
+
+    async function logout() {
+      await fetch('api/auth.php?action=logout', { method: 'POST' });
+      window.location.href = 'login.html';
+    }
+
+    // --- INIT & AUTO-REFRESH ---
+    updateNotifBadge();
+    showView('dashboard');
+    checkSession();
+
+    setInterval(() => {
+      if (!document.hidden && CURRENT_OWNER_ID) {
+        loadAppointments();
+      }
+    }, 6000);
+  </script>
+</body>
+</html>

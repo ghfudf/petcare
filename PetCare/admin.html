@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetCare — Clinic Staff & Admin Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            tealPrimary: '#0F766E',
+            tealDark: '#115E59',
+            mintSoft: '#CCFBF1',
+            coralCTA: '#F97316',
+            coralHover: '#EA580C',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F9FAFB; color: #0F172A; }
+    h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .view-section { display: none; animation: fadeIn 0.2s ease-in-out; }
+    .view-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#F9FAFB]">
+
+  <!-- ==================== MOBILE BACKDROP ==================== -->
+  <div id="mobileBackdrop" onclick="toggleMobileSidebar()" class="hidden fixed inset-0 z-40 bg-slate-900/50 lg:hidden"></div>
+
+  <!-- ==================== ADMIN SIDEBAR ==================== -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-[100dvh] overflow-y-auto w-64 bg-slate-900 text-slate-300 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0">
+    <div>
+      <!-- Brand -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-tealPrimary text-white flex items-center justify-center font-bold text-lg">🐾</div>
+          <div>
+            <span class="font-heading font-extrabold text-lg text-white block leading-none">Pet<span class="text-teal-400">Care</span></span>
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Staff &amp; Admin</span>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 text-xl">✕</button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="p-3 space-y-1 text-sm font-medium">
+        <button onclick="showView('overview')" data-view="overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <span>📊</span><span>Overview Dashboard</span>
+        </button>
+        <button onclick="showView('appointments')" data-view="appointments" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <span>📅</span><span>Appointments</span>
+          <span id="pendingBadge" class="ml-auto bg-coralCTA text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="showView('patients')" data-view="patients" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <span>🐶</span><span>Patients &amp; Records</span>
+        </button>
+        <button onclick="showView('services')" data-view="services" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <span>🩺</span><span>Services &amp; Pricing</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Staff Profile Footer -->
+    <div class="p-3 border-t border-slate-800 space-y-2">
+      <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/70">
+        <img id="adminAvatar" src="images/team/reijane.jpg" alt="Reijane Aylo"
+             onerror="this.classList.add('hidden'); document.getElementById('adminInitials').classList.remove('hidden');"
+             class="w-9 h-9 rounded-full object-cover object-top border border-teal-500/50 shrink-0" />
+        <div id="adminInitials" class="hidden w-9 h-9 rounded-full bg-tealPrimary text-white flex items-center justify-center font-bold text-xs shrink-0">RA</div>
+        <div class="overflow-hidden">
+          <p id="adminName" class="text-xs font-bold text-white truncate">Reijane Aylo</p>
+          <p id="adminRole" class="text-[11px] text-slate-400 truncate">Master Admin</p>
+        </div>
+      </div>
+      <button onclick="logout()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-500/10 transition">
+        <span>🚪</span><span>Log Out</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="toggleMobileSidebar()" aria-label="Open menu" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0">☰</button>
+        <h1 id="topBarTitle" class="font-heading font-bold text-base sm:text-xl text-slate-900 truncate">Overview Dashboard</h1>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button onclick="openWalkInModal()" class="bg-coralCTA hover:bg-coralHover text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-full shadow-sm transition">
+          + Walk-in<span class="hidden sm:inline"> / Phone Booking</span>
+        </button>
+        <button onclick="logout()" class="lg:hidden px-3 py-1.5 rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold transition">
+          Log Out
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto flex-grow">
+
+      <!-- ==================== 1. OVERVIEW DASHBOARD ==================== -->
+      <section id="view-overview" class="view-section active space-y-6">
+        <!-- KPI Cards -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiGrid"></div>
+
+        <!-- Today's Schedule Feed -->
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-lg text-slate-900">Today's Clinic Schedule</h2>
+              <p class="text-xs text-slate-500">Update patient check-in and payment status in real time.</p>
+            </div>
+            <button onclick="showView('appointments')" class="text-xs font-semibold text-tealPrimary hover:underline">Manage all bookings →</button>
+          </div>
+          <div id="todayFeed" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. APPOINTMENTS & CALENDAR ==================== -->
+      <section id="view-appointments" class="view-section space-y-6">
+        <!-- Approval Queue -->
+        <div id="approvalQueueContainer" class="bg-orange-50/70 border border-orange-200 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base text-orange-900">⏳ Pending Approval Queue</h2>
+            <span id="queueCountLabel" class="text-xs font-semibold text-orange-700"></span>
+          </div>
+          <div id="approvalQueueList" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Controls: View Toggle + Filters -->
+        <div class="flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
+          <div class="inline-flex bg-white border border-slate-200 rounded-xl p-1">
+            <button onclick="setApptViewMode('table')" id="btnViewTable" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition">Table View</button>
+            <button onclick="setApptViewMode('calendar')" id="btnViewCalendar" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition">Master Calendar</button>
+          </div>
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <select id="apptStatusFilter" onchange="renderAppointments()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+              <option value="All">All Statuses</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Arrived">Arrived</option>
+              <option value="In Exam">In Exam</option>
+              <option value="Completed">Completed</option>
+              <option value="Pending">Pending</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+            <input id="apptSearch" oninput="renderAppointments()" type="text" placeholder="Search pet, owner, vet..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white w-full sm:w-56 focus:outline-none focus:border-tealPrimary" />
+          </div>
+        </div>
+
+        <!-- Table View -->
+        <div id="apptTableView" class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-5 py-3.5">ID / Time</th>
+                <th class="px-5 py-3.5">Pet &amp; Owner</th>
+                <th class="px-5 py-3.5">Service</th>
+                <th class="px-5 py-3.5">Provider</th>
+                <th class="px-5 py-3.5">Status</th>
+                <th class="px-5 py-3.5">Payment</th>
+                <th class="px-5 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="apptTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <!-- Master Calendar View -->
+        <div id="apptCalendarView" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 id="calendarWeekTitle" class="font-bold text-slate-900">Weekly Schedule Grid</h3>
+            <span class="text-xs text-slate-500">Current week (Mon – Sat)</span>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. PATIENTS & MEDICAL RECORDS ==================== -->
+      <section id="view-patients" class="view-section space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <p class="text-sm text-slate-600">Search pet owners and click any patient to update vitals, vaccines, or visit notes.</p>
+          <input id="patientSearch" oninput="renderPatients()" type="text" placeholder="Search pet, owner, breed..." class="w-full sm:w-72 px-4 py-2 rounded-full border border-slate-300 text-sm bg-white focus:outline-none focus:border-tealPrimary" />
+        </div>
+        <div id="patientsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- ==================== 4. SERVICES & PRICING MANAGER ==================== -->
+      <section id="view-services" class="view-section space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <p class="text-sm text-slate-600">Add, edit, or toggle services visible on the public booking website.</p>
+          <button onclick="openServiceModal()" class="bg-tealPrimary hover:bg-tealDark text-white text-sm font-semibold px-5 py-2.5 rounded-full transition">
+            + Add New Service
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-5 py-3.5">Service Name</th>
+                <th class="px-5 py-3.5">Category</th>
+                <th class="px-5 py-3.5">Duration</th>
+                <th class="px-5 py-3.5">Price</th>
+                <th class="px-5 py-3.5">Status</th>
+                <th class="px-5 py-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="servicesTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== WALK-IN / PHONE BOOKING MODAL ==================== -->
+  <div id="walkInModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
+      <button onclick="closeModal('walkInModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">✕</button>
+      <h3 class="text-xl font-bold text-slate-900 mb-1">Walk-in / Phone Booking</h3>
+      <p class="text-xs text-slate-500 mb-4">Schedule a confirmed appointment for a registered patient directly in MySQL.</p>
+      <form onsubmit="handleWalkInSubmit(event)" class="space-y-3.5 text-sm">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Registered Patient (Pet — Owner)</label>
+          <select required id="wiPatient" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Service</label>
+          <select required id="wiService" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Assigned Provider</label>
+          <select id="wiProvider" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+            <option>First Available</option>
+            <option>Reijane Aylo</option>
+            <option>Alfie Hilario</option>
+            <option>Joe Vincent Bernal</option>
+            <option>RHPrincess Alarcon-Caupit Duron</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Date</label>
+            <input required id="wiDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Time</label>
+            <select required id="wiTime" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option>09:00 AM</option>
+              <option>09:45 AM</option>
+              <option>10:30 AM</option>
+              <option>11:30 AM</option>
+              <option>01:30 PM</option>
+              <option>02:30 PM</option>
+              <option>04:00 PM</option>
+            </select>
+          </div>
+        </div>
+        <button id="wiSubmitBtn" type="submit" class="w-full bg-coralCTA hover:bg-coralHover text-white font-semibold py-2.5 rounded-xl transition">
+          Create Confirmed Booking
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MEDICAL RECORD EDITOR MODAL ==================== -->
+  <div id="medicalModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative shadow-2xl">
+      <button onclick="closeModal('medicalModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">✕</button>
+      <div id="medicalModalHeader" class="mb-5 pb-4 border-b border-slate-200"></div>
+
+      <!-- Log New Visit Note & Vitals -->
+      <form onsubmit="handleSaveMedicalNote(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 text-sm mb-6">
+        <h4 class="font-bold text-slate-900">Log Visit Notes / Update Vitals</h4>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Updated Weight (kg)</label>
+            <input id="medWeight" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">New Vaccination Given (Optional)</label>
+            <input id="medVaccine" type="text" placeholder="e.g., Rabies 1-Year" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Diagnosis / Prescription / Visit Notes</label>
+          <textarea required id="medNotes" rows="2" placeholder="Enter clinical findings, vitals, and prescribed medications..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"></textarea>
+        </div>
+        <button id="medSaveBtn" type="submit" class="bg-tealPrimary hover:bg-tealDark text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+          Save to Patient Record
+        </button>
+      </form>
+
+      <!-- Existing History -->
+      <div id="medicalHistoryList" class="space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SERVICE ADD/EDIT MODAL ==================== -->
+  <div id="serviceModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
+      <button onclick="closeModal('serviceModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">✕</button>
+      <h3 id="serviceModalTitle" class="text-xl font-bold text-slate-900 mb-4">Add New Service</h3>
+      <form onsubmit="handleSaveService(event)" class="space-y-3.5 text-sm">
+        <input type="hidden" id="svcEditId" />
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Service Title</label>
+          <input required id="svcTitle" type="text" placeholder="e.g., Microchipping" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Category</label>
+            <select id="svcCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option>Medical</option>
+              <option>Preventive Care</option>
+              <option>Grooming</option>
+              <option>Boarding</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Duration (mins)</label>
+            <input required id="svcDuration" type="number" min="5" placeholder="30" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Price ($)</label>
+          <input required id="svcPrice" type="number" min="0" step="0.01" placeholder="50" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <button type="submit" class="w-full bg-tealPrimary hover:bg-tealDark text-white font-semibold py-2.5 rounded-xl transition">
+          Save Service
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // --- LIVE DATA & API LOADERS ---
+    let appointments = [];
+    let patients = [];
+    let services = [];
+
+    let apptViewMode = 'table';
+    let activeMedicalPatientId = null;
+
+    function speciesIcon(species) {
+      const icons = { Dog: '🐶', Cat: '🐱', Rabbit: '🐰', Bird: '🐦' };
+      return icons[species] || '🐾';
+    }
+
+    function formatTime(timeStr) {
+      if (!timeStr) return '';
+      const [h, m] = timeStr.split(':');
+      const hour = parseInt(h, 10);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      const hour12 = hour % 12 || 12;
+      return `${String(hour12).padStart(2, '0')}:${m} ${ampm}`;
+    }
+
+    function toSqlTime24h(slot) {
+      const [time, modifier] = slot.split(' ');
+      let [hours, minutes] = time.split(':').map(Number);
+      if (modifier === 'PM' && hours !== 12) hours += 12;
+      if (modifier === 'AM' && hours === 12) hours = 0;
+      return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
+    }
+
+    function getLocalDateISO(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getCurrentWeekDays() {
+      const now = new Date();
+      const day = now.getDay(); // 0=Sun..6=Sat
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday);
+
+      const days = [];
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        days.push({
+          date: getLocalDateISO(d),
+          label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+        });
+      }
+      return days;
+    }
+
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+    }
+
+    async function loadAppointments() {
+      try {
+        const res = await fetch('api/appointments.php');
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load');
+
+        appointments = json.data.map(row => ({
+          dbId: Number(row.appointment_id),
+          id: row.booking_code,
+          date: row.appointment_date,
+          time: formatTime(row.start_time),
+          pet: row.pet_name,
+          owner: row.owner_name,
+          service: row.service_title,
+          provider: row.provider_name || 'First Available',
+          price: Number(row.estimated_total),
+          status: row.status,
+          paymentStatus: row.payment_status || 'Unpaid',
+          notes: row.owner_notes || ''
+        }));
+
+        renderOverview();
+        renderAppointments();
+      } catch (err) {
+        console.error('Error loading appointments:', err);
+      }
+    }
+
+    async function loadPatients() {
+      try {
+        const res = await fetch('api/pets.php');
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load patients');
+
+        patients = json.data.map(row => ({
+          id: String(row.pet_id),
+          ownerId: Number(row.owner_id),
+          name: row.name,
+          species: row.species,
+          breed: row.breed,
+          owner: row.owner_name,
+          phone: row.owner_phone || 'N/A',
+          weight: `${row.weight_kg} kg`,
+          avatar: speciesIcon(row.species),
+          vaccines: (row.vaccines || []).map(v => `${v.vaccine_name} (${v.status})`),
+          notes: (row.history || []).map(h => ({
+            date: h.visit_date,
+            vet: h.vet_name,
+            text: [h.diagnosis, h.prescription].filter(Boolean).join(' — ')
+          }))
+        }));
+
+        renderOverview();
+        renderPatients();
+      } catch (err) {
+        console.error('Error loading patients:', err);
+      }
+    }
+
+    async function loadServices() {
+      try {
+        const res = await fetch('api/services.php');
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load services');
+
+        services = json.data.map(s => ({
+          id: Number(s.service_id),
+          title: s.title,
+          category: s.category,
+          durationMinutes: Number(s.duration_minutes),
+          duration: Number(s.duration_minutes) >= 1440 ? 'Per Night' : `${s.duration_minutes} mins`,
+          price: Number(s.base_price),
+          active: Boolean(Number(s.is_active))
+        }));
+
+        renderServices();
+      } catch (err) {
+        console.error('Error loading services:', err);
+      }
+    }
+
+    // --- NAVIGATION ---
+    const titles = {
+      overview: 'Overview Dashboard',
+      appointments: 'Appointments & Calendar',
+      patients: 'Patients & Medical Records',
+      services: 'Services & Pricing Manager'
+    };
+
+    function showView(viewId) {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewId).classList.add('active');
+      document.getElementById('topBarTitle').textContent = titles[viewId];
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.view === viewId;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-tealPrimary text-white font-semibold transition'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 transition';
+      });
+
+      if (viewId === 'overview') renderOverview();
+      if (viewId === 'appointments') renderAppointments();
+      if (viewId === 'patients') renderPatients();
+      if (viewId === 'services') renderServices();
+
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('mobileBackdrop').classList.add('hidden');
+    }
+
+    function toggleMobileSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('mobileBackdrop').classList.toggle('hidden');
+    }
+
+    function statusBadge(s) {
+      const map = {
+        'Confirmed': 'bg-mintSoft text-tealPrimary',
+        'Arrived': 'bg-blue-100 text-blue-700',
+        'In Exam': 'bg-purple-100 text-purple-700',
+        'Completed': 'bg-slate-100 text-slate-700',
+        'Pending': 'bg-amber-100 text-amber-800',
+        'Cancelled': 'bg-red-100 text-red-700'
+      };
+      return `<span class="text-xs font-bold px-2.5 py-1 rounded-full ${map[s] || 'bg-slate-100'}">${s}</span>`;
+    }
+
+    function paymentBadge(ps) {
+      if (ps === 'Paid') return '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">✓ Paid</span>';
+      if (ps && ps.includes('Deposit')) return `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">${ps}</span>`;
+      return '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Unpaid</span>';
+    }
+
+    function updatePendingBadge() {
+      const pending = appointments.filter(a => a.status === 'Pending').length;
+      const badge = document.getElementById('pendingBadge');
+      badge.textContent = pending;
+      badge.classList.toggle('hidden', pending === 0);
+    }
+
+    // --- 1. OVERVIEW DASHBOARD ---
+    function renderOverview() {
+      const todayStr = getLocalDateISO();
+      const todayList = appointments.filter(a => a.date === todayStr);
+      const pendingCount = appointments.filter(a => a.status === 'Pending').length;
+      const revenueToday = todayList.filter(a => a.status !== 'Cancelled').reduce((sum, a) => sum + a.price, 0);
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Today's Appointments</p>
+          <p class="text-3xl font-extrabold text-slate-900 mt-1">${todayList.length}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Pending Approvals</p>
+          <p class="text-3xl font-extrabold text-coralCTA mt-1">${pendingCount}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Active Patients</p>
+          <p class="text-3xl font-extrabold text-tealPrimary mt-1">${patients.length}</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Projected Revenue Today</p>
+          <p class="text-3xl font-extrabold text-slate-900 mt-1">$${revenueToday}</p>
+        </div>
+      `;
+
+      document.getElementById('todayFeed').innerHTML = todayList.map(a => `
+        <div class="p-4 sm:px-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/70">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-tealPrimary text-sm">${a.time}</span>
+              <span class="font-bold text-slate-900 text-sm">${a.pet}</span>
+              <span class="text-xs text-slate-500">(${a.owner})</span>
+              ${statusBadge(a.status)}
+              ${paymentBadge(a.paymentStatus)}
+            </div>
+            <p class="text-xs text-slate-600 mt-1">${a.service} ($${a.price}) • Assigned to <strong>${a.provider}</strong></p>
+            ${a.notes ? `<p class="text-xs text-slate-500 mt-0.5 italic">Note: ${a.notes}</p>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setApptStatus('${a.id}', 'Arrived')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${a.status === 'Arrived' ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-200 text-slate-600 hover:bg-slate-100'}">Arrived</button>
+            <button onclick="setApptStatus('${a.id}', 'In Exam')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${a.status === 'In Exam' ? 'bg-purple-600 text-white border-purple-600' : 'border-slate-200 text-slate-600 hover:bg-slate-100'}">In Exam</button>
+            <button onclick="setApptStatus('${a.id}', 'Completed')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${a.status === 'Completed' ? 'bg-tealPrimary text-white border-tealPrimary' : 'border-slate-200 text-slate-600 hover:bg-slate-100'}">Completed</button>
+            ${a.paymentStatus !== 'Paid' && a.status !== 'Cancelled' ? `<button onclick="confirmPayment('${a.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Confirm Payment</button>` : ''}
+          </div>
+        </div>
+      `).join('') || '<p class="p-6 text-sm text-slate-500">No appointments scheduled for today.</p>';
+      updatePendingBadge();
+    }
+
+    async function setApptStatus(id, status) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+
+      try {
+        const res = await fetch('api/appointments.php', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            appointment_id: a.dbId,
+            status: status
+          })
+        });
+
+        const json = await parseJsonSafe(res);
+        if (res.ok && json.status === 'updated') {
+          a.status = status;
+          renderOverview();
+          renderAppointments();
+        } else {
+          alert('Update failed: ' + (json.error || 'Unknown error'));
+        }
+      } catch (err) {
+        console.error('Status update error:', err);
+        alert('Status update error: ' + err.message);
+      }
+    }
+
+    async function confirmPayment(id) {
+      const a = appointments.find(x => x.id === id);
+      if (!a) return;
+      if (!confirm(`Confirm full payment of $${a.price} for ${a.pet} (${a.id})?`)) return;
+
+      try {
+        const res = await fetch('api/appointments.php', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            appointment_id: a.dbId,
+            payment_status: 'Paid'
+          })
+        });
+
+        const json = await parseJsonSafe(res);
+        if (res.ok && json.status === 'updated') {
+          a.paymentStatus = 'Paid';
+          renderOverview();
+          renderAppointments();
+        } else {
+          alert('Payment update failed: ' + (json.error || 'Unknown error'));
+        }
+      } catch (err) {
+        console.error('Payment confirm error:', err);
+        alert('Payment confirm error: ' + err.message);
+      }
+    }
+
+    // --- 2. APPOINTMENTS & CALENDAR ---
+    function setApptViewMode(mode) {
+      apptViewMode = mode;
+      document.getElementById('apptTableView').classList.toggle('hidden', mode !== 'table');
+      document.getElementById('apptCalendarView').classList.toggle('hidden', mode !== 'calendar');
+      document.getElementById('btnViewTable').className = mode === 'table' ? 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-tealPrimary text-white' : 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
+      document.getElementById('btnViewCalendar').className = mode === 'calendar' ? 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-tealPrimary text-white' : 'px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600';
+      renderAppointments();
+    }
+
+    function renderAppointments() {
+      // Approval Queue
+      const pending = appointments.filter(a => a.status === 'Pending');
+      document.getElementById('approvalQueueContainer').classList.toggle('hidden', pending.length === 0);
+      document.getElementById('queueCountLabel').textContent = `${pending.length} request(s) awaiting action`;
+      document.getElementById('approvalQueueList').innerHTML = pending.map(a => `
+        <div class="bg-white p-4 rounded-xl border border-orange-200 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="font-bold text-slate-900 text-sm">${a.pet} (${a.owner})</span>
+              <span class="text-xs font-semibold text-tealPrimary">${a.date} • ${a.time}</span>
+            </div>
+            <div class="flex items-center justify-between mt-1 gap-2">
+              <p class="text-xs text-slate-600">${a.service} with ${a.provider} ($${a.price})</p>
+              ${paymentBadge(a.paymentStatus)}
+            </div>
+            ${a.notes ? `<p class="text-xs text-slate-500 mt-1 italic">Note: ${a.notes}</p>` : ''}
+          </div>
+          <div class="flex gap-2">
+            <button onclick="setApptStatus('${a.id}', 'Confirmed')" class="flex-1 bg-tealPrimary hover:bg-tealDark text-white text-xs font-semibold py-1.5 rounded-lg">Approve</button>
+            <button onclick="rejectAppt('${a.id}')" class="flex-1 border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold py-1.5 rounded-lg">Reject</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Table View
+      const statusF = document.getElementById('apptStatusFilter').value;
+      const q = document.getElementById('apptSearch').value.toLowerCase();
+      const filtered = appointments.filter(a =>
+        (statusF === 'All' || a.status === statusF) &&
+        (a.pet.toLowerCase().includes(q) || a.owner.toLowerCase().includes(q) || a.provider.toLowerCase().includes(q) || a.service.toLowerCase().includes(q))
+      );
+
+      document.getElementById('apptTableBody').innerHTML = filtered.map(a => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5">
+            <span class="font-mono text-xs text-slate-400 block">${a.id}</span>
+            <span class="font-semibold text-slate-900 text-xs">${a.date} • ${a.time}</span>
+          </td>
+          <td class="px-5 py-3.5">
+            <p class="font-bold text-slate-900">${a.pet}</p>
+            <p class="text-xs text-slate-500">${a.owner}</p>
+          </td>
+          <td class="px-5 py-3.5 text-slate-700">
+            <p>${a.service}</p>
+            ${a.notes ? `<p class="text-xs text-slate-400 italic truncate max-w-[200px]" title="${a.notes.replace(/"/g, '&quot;')}">${a.notes}</p>` : ''}
+          </td>
+          <td class="px-5 py-3.5 text-slate-600 text-xs">${a.provider}</td>
+          <td class="px-5 py-3.5">${statusBadge(a.status)}</td>
+          <td class="px-5 py-3.5">
+            <span class="font-bold text-slate-900 text-xs block mb-1">$${a.price}</span>
+            ${paymentBadge(a.paymentStatus)}
+          </td>
+          <td class="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
+            ${a.status === 'Pending' ? `<button onclick="setApptStatus('${a.id}', 'Confirmed')" class="text-xs font-semibold text-tealPrimary hover:underline">Approve</button>` : ''}
+            ${a.paymentStatus !== 'Paid' && a.status !== 'Cancelled' ? `<button onclick="confirmPayment('${a.id}')" class="text-xs font-semibold text-emerald-700 hover:underline">Confirm Payment</button>` : ''}
+            ${a.status !== 'Cancelled' && a.status !== 'Completed' ? `<button onclick="setApptStatus('${a.id}', 'Cancelled')" class="text-xs font-semibold text-red-600 hover:underline">Cancel</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="px-5 py-8 text-center text-slate-500">No matching appointments.</td></tr>';
+
+      // Calendar View (Dynamic Current Week)
+      const days = getCurrentWeekDays();
+      document.getElementById('calendarWeekTitle').textContent = `Weekly Schedule Grid (${days[0].label} – ${days[5].label})`;
+      document.getElementById('calendarGrid').innerHTML = days.map(d => {
+        const dayAppts = appointments.filter(a => a.date === d.date && a.status !== 'Cancelled');
+        return `
+          <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 min-h-[220px]">
+            <p class="text-xs font-bold text-slate-700 pb-2 mb-2 border-b border-slate-200">${d.label}</p>
+            <div class="space-y-2">
+              ${dayAppts.map(a => `
+                <div class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm text-xs">
+                  <p class="font-bold text-tealPrimary">${a.time}</p>
+                  <p class="font-bold text-slate-900">${a.pet}</p>
+                  <p class="text-slate-500 truncate">${a.service}</p>
+                </div>
+              `).join('') || '<p class="text-[11px] text-slate-400 italic">Open day</p>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+      updatePendingBadge();
+    }
+
+    function rejectAppt(id) {
+      const reason = prompt('Optional reason for rejection (sent to owner):', 'Selected vet unavailable at this time.');
+      if (reason !== null) setApptStatus(id, 'Cancelled');
+    }
+
+    // --- WALK-IN MODAL (LIVE MYSQL + SLOT BLOCKING) ---
+    function openWalkInModal() {
+      if (!patients.length) {
+        alert('No registered pets in the database yet. Ask the pet owner to add a pet first.');
+        return;
+      }
+      const activeServices = services.filter(s => s.active);
+      if (!activeServices.length) {
+        alert('No active services available.');
+        return;
+      }
+
+      const wiDateEl = document.getElementById('wiDate');
+      const wiTimeEl = document.getElementById('wiTime');
+      const baseSlots = ['09:00 AM', '09:45 AM', '10:30 AM', '11:30 AM', '01:30 PM', '02:30 PM', '04:00 PM'];
+
+      wiDateEl.value = getLocalDateISO();
+      document.getElementById('wiPatient').innerHTML = patients
+        .map(p => `<option value="${p.id}|${p.ownerId}">${p.name} — ${p.owner} (${p.breed})</option>`)
+        .join('');
+      document.getElementById('wiService').innerHTML = activeServices
+        .map(s => `<option value="${s.id}|${s.price}">${s.title} ($${s.price})</option>`)
+        .join('');
+
+      const refreshWalkInSlots = () => {
+        const taken = appointments
+          .filter(a => a.date === wiDateEl.value && a.status !== 'Cancelled')
+          .map(a => a.time);
+        wiTimeEl.innerHTML = baseSlots.map(slot => {
+          const isBooked = taken.includes(slot);
+          return `<option value="${slot}" ${isBooked ? 'disabled' : ''}>${slot}${isBooked ? ' (Booked)' : ''}</option>`;
+        }).join('');
+        const firstOpen = wiTimeEl.querySelector('option:not([disabled])');
+        if (firstOpen) wiTimeEl.value = firstOpen.value;
+      };
+
+      wiDateEl.onchange = refreshWalkInSlots;
+      refreshWalkInSlots();
+      document.getElementById('walkInModal').classList.remove('hidden');
+    }
+
+    async function handleWalkInSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('wiSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const [petId, ownerId] = document.getElementById('wiPatient').value.split('|').map(Number);
+      const [serviceId, svcPrice] = document.getElementById('wiService').value.split('|').map(Number);
+      const provider = document.getElementById('wiProvider').value;
+      const preferredNote = provider !== 'First Available'
+        ? `[Preferred: ${provider}] Walk-in booking`
+        : 'Walk-in booking';
+
+      try {
+        const res = await fetch('api/appointments.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pet_id: petId,
+            owner_id: ownerId,
+            service_id: serviceId,
+            staff_id: null,
+            appointment_date: document.getElementById('wiDate').value,
+            start_time: toSqlTime24h(document.getElementById('wiTime').value),
+            urgency: 'Routine',
+            status: 'Confirmed',
+            payment_status: 'Unpaid',
+            symptoms: [],
+            owner_notes: preferredNote,
+            estimated_total: svcPrice
+          })
+        });
+
+        const json = await parseJsonSafe(res);
+        if (res.ok && json.status === 'created') {
+          e.target.reset();
+          closeModal('walkInModal');
+          await loadAppointments();
+        } else {
+          alert('Walk-in booking failed: ' + (json.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Walk-in booking error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Confirmed Booking';
+      }
+    }
+
+    // --- 3. PATIENTS & MEDICAL RECORDS (LIVE MYSQL) ---
+    function renderPatients() {
+      const q = document.getElementById('patientSearch').value.toLowerCase();
+      const list = patients.filter(p => p.name.toLowerCase().includes(q) || p.owner.toLowerCase().includes(q) || p.breed.toLowerCase().includes(q));
+      document.getElementById('patientsGrid').innerHTML = list.map(p => `
+        <div onclick="openMedicalModal('${p.id}')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-5 hover:border-tealPrimary hover:shadow-md transition">
+          <div class="flex items-center gap-3.5 mb-3">
+            <div class="w-12 h-12 rounded-xl bg-mintSoft flex items-center justify-center text-2xl">${p.avatar}</div>
+            <div>
+              <h3 class="font-bold text-slate-900">${p.name}</h3>
+              <p class="text-xs text-slate-500">${p.species} • ${p.breed}</p>
+            </div>
+          </div>
+          <div class="text-xs text-slate-600 space-y-1 mb-4">
+            <p><strong>Owner:</strong> ${p.owner} (${p.phone})</p>
+            <p><strong>Weight:</strong> ${p.weight} • <strong>Records:</strong> ${p.notes.length} visit(s)</p>
+          </div>
+          <span class="text-xs font-semibold text-tealPrimary">Open Medical Record Editor →</span>
+        </div>
+      `).join('') || '<p class="text-sm text-slate-500 col-span-full">No registered patients yet.</p>';
+    }
+
+    function openMedicalModal(id) {
+      activeMedicalPatientId = String(id);
+      const p = patients.find(x => x.id === activeMedicalPatientId);
+      if (!p) return;
+
+      document.getElementById('medicalModalHeader').innerHTML = `
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-mintSoft flex items-center justify-center text-2xl">${p.avatar}</div>
+          <div>
+            <h3 class="text-xl font-bold text-slate-900">${p.name} — Medical Record</h3>
+            <p class="text-xs text-slate-500">${p.breed} • Owner: ${p.owner} • Current Weight: ${p.weight}</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('medWeight').value = p.weight;
+      document.getElementById('medVaccine').value = '';
+      document.getElementById('medNotes').value = '';
+      renderMedicalHistory(p);
+      document.getElementById('medicalModal').classList.remove('hidden');
+    }
+
+    function renderMedicalHistory(p) {
+      document.getElementById('medicalHistoryList').innerHTML = `
+        <div>
+          <h4 class="font-bold text-slate-900 mb-2">Vaccination Log</h4>
+          <div class="flex flex-wrap gap-2">
+            ${p.vaccines.map(v => `<span class="text-xs font-semibold px-3 py-1 rounded-full ${v.includes('Overdue') ? 'bg-red-100 text-red-700' : 'bg-mintSoft text-tealPrimary'}">${v}</span>`).join('') || '<p class="text-xs text-slate-400">No vaccinations logged yet.</p>'}
+          </div>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-900 mb-2">Clinical Visit Notes</h4>
+          <div class="space-y-3">
+            ${p.notes.map(n => `
+              <div class="border-l-2 border-tealPrimary pl-3 py-1">
+                <p class="text-xs font-semibold text-tealPrimary">${n.date} • ${n.vet}</p>
+                <p class="text-slate-700 mt-0.5">${n.text}</p>
+              </div>
+            `).join('') || '<p class="text-xs text-slate-400">No visit notes recorded yet.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    async function handleSaveMedicalNote(e) {
+      e.preventDefault();
+      const btn = document.getElementById('medSaveBtn');
+      const weight = document.getElementById('medWeight').value.trim();
+      const vaccine = document.getElementById('medVaccine').value.trim();
+      const note = document.getElementById('medNotes').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const res = await fetch('api/records.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pet_id: Number(activeMedicalPatientId),
+            weight_kg: weight,
+            vaccine_name: vaccine,
+            diagnosis: note
+          })
+        });
+
+        const json = await parseJsonSafe(res);
+        if (!res.ok || json.status !== 'created') {
+          alert('Could not save record: ' + (json.error || 'Unknown error'));
+          return;
+        }
+
+        await loadPatients();
+        openMedicalModal(activeMedicalPatientId);
+      } catch (err) {
+        console.error('Medical record save error:', err);
+        alert('Error saving record: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save to Patient Record';
+      }
+    }
+
+    // --- 4. SERVICES & PRICING MANAGER (LIVE MYSQL) ---
+    function renderServices() {
+      document.getElementById('servicesTableBody').innerHTML = services.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3.5 font-bold text-slate-900">${s.title}</td>
+          <td class="px-5 py-3.5 text-slate-600">${s.category}</td>
+          <td class="px-5 py-3.5 text-slate-600">${s.duration}</td>
+          <td class="px-5 py-3.5 font-bold text-tealPrimary">$${s.price}</td>
+          <td class="px-5 py-3.5">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${s.active ? 'bg-mintSoft text-tealPrimary' : 'bg-slate-100 text-slate-500'}">${s.active ? 'Active' : 'Hidden'}</span>
+          </td>
+          <td class="px-5 py-3.5 text-right space-x-3">
+            <button onclick="openServiceModal(${s.id})" class="text-xs font-semibold text-tealPrimary hover:underline">Edit</button>
+            <button onclick="toggleServiceActive(${s.id})" class="text-xs font-semibold text-slate-600 hover:underline">${s.active ? 'Deactivate' : 'Activate'}</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-500">No services found in database.</td></tr>';
+    }
+
+    function openServiceModal(id = null) {
+      if (id) {
+        const s = services.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('serviceModalTitle').textContent = 'Edit Service';
+        document.getElementById('svcEditId').value = s.id;
+        document.getElementById('svcTitle').value = s.title;
+        document.getElementById('svcCategory').value = s.category;
+        document.getElementById('svcDuration').value = s.durationMinutes;
+        document.getElementById('svcPrice').value = s.price;
+      } else {
+        document.getElementById('serviceModalTitle').textContent = 'Add New Service';
+        document.getElementById('svcEditId').value = '';
+        document.getElementById('svcTitle').value = '';
+        document.getElementById('svcDuration').value = '30';
+        document.getElementById('svcPrice').value = '';
+      }
+      document.getElementById('serviceModal').classList.remove('hidden');
+    }
+
+    async function handleSaveService(e) {
+      e.preventDefault();
+      const id = document.getElementById('svcEditId').value;
+      const payload = {
+        title: document.getElementById('svcTitle').value.trim(),
+        category: document.getElementById('svcCategory').value,
+        duration_minutes: parseInt(document.getElementById('svcDuration').value, 10) || 30,
+        base_price: Number(document.getElementById('svcPrice').value)
+      };
+
+      try {
+        const res = await fetch('api/services.php', {
+          method: id ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(id ? { service_id: Number(id), ...payload } : payload)
+        });
+        const json = await parseJsonSafe(res);
+        if (res.ok) {
+          closeModal('serviceModal');
+          await loadServices();
+        } else {
+          alert('Failed to save service: ' + (json.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Service save error: ' + err.message);
+      }
+    }
+
+    async function toggleServiceActive(id) {
+      const s = services.find(x => x.id === id);
+      if (!s) return;
+      try {
+        const res = await fetch('api/services.php', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_id: s.id, is_active: !s.active })
+        });
+        if (res.ok) await loadServices();
+      } catch (err) {
+        alert('Could not update service status.');
+      }
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // --- SESSION GUARD & LOGOUT ---
+    async function checkSession() {
+      try {
+        const res = await fetch('api/auth.php?action=me');
+        if (!res.ok) {
+          window.location.href = 'login.html';
+          return;
+        }
+        const json = await parseJsonSafe(res);
+        if (!json.authenticated) {
+          window.location.href = 'login.html';
+          return;
+        }
+        if (json.user.role === 'owner') {
+          window.location.href = 'portal.html';
+          return;
+        }
+
+        document.getElementById('adminName').textContent = json.user.full_name;
+        document.getElementById('adminAvatar').alt = json.user.full_name;
+        document.getElementById('adminRole').textContent = json.user.role === 'admin' ? 'Master Admin' : json.user.role.toUpperCase();
+        document.getElementById('adminInitials').textContent = json.user.full_name
+          .split(' ')
+          .map(n => n[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2);
+
+        await Promise.all([loadAppointments(), loadPatients(), loadServices()]);
+      } catch (err) {
+        window.location.href = 'login.html';
+      }
+    }
+
+    async function logout() {
+      await fetch('api/auth.php?action=logout', { method: 'POST' });
+      window.location.href = 'login.html';
+    }
+
+    // --- INIT & AUTO-REFRESH ---
+    setApptViewMode('table');
+    showView('overview');
+    checkSession();
+
+    setInterval(() => {
+      if (!document.hidden) {
+        loadAppointments();
+      }
+    }, 6000);
+  </script>
+</body>
+</html>

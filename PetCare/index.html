@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetCare — Veterinary Clinic & Pet Appointment System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            tealPrimary: '#0F766E',
+            tealDark: '#115E59',
+            mintSoft: '#CCFBF1',
+            coralCTA: '#F97316',
+            coralHover: '#EA580C',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F9FAFB; color: #0F172A; }
+    h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .page-section { display: none; animation: fadeIn 0.25s ease-in-out; }
+    .page-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- ==================== PERSISTENT EMERGENCY BANNER ==================== -->
+  <div class="bg-red-700 text-white text-xs sm:text-sm py-2 px-4 text-center font-medium">
+    <span>🚨 24/7 Pet Emergency? Call our hotline immediately: </span>
+    <a href="tel:5559117387" class="underline font-bold hover:text-red-100 ml-1">(555) 911-PETS</a>
+  </div>
+
+  <!-- ==================== GLOBAL NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <button onclick="navigate('home')" class="flex items-center gap-2 text-left">
+        <div class="w-9 h-9 rounded-xl bg-tealPrimary text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          🐾
+        </div>
+        <span class="font-heading font-extrabold text-xl tracking-tight text-slate-900">Pet<span class="text-tealPrimary">Care</span></span>
+      </button>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <button onclick="navigate('home')" data-nav="home" class="nav-link hover:text-tealPrimary transition">Home</button>
+        <button onclick="navigate('services')" data-nav="services" class="nav-link hover:text-tealPrimary transition">Services</button>
+        <button onclick="navigate('team')" data-nav="team" class="nav-link hover:text-tealPrimary transition">Our Team</button>
+        <button onclick="navigate('about')" data-nav="about" class="nav-link hover:text-tealPrimary transition">About</button>
+        <button onclick="navigate('contact')" data-nav="contact" class="nav-link hover:text-tealPrimary transition">Contact</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="hidden md:flex items-center gap-4">
+        <a href="login.html" class="text-sm font-medium text-slate-600 hover:text-tealPrimary">
+          Login / Sign Up
+        </a>
+        <button onclick="openBookingModal()" class="bg-coralCTA hover:bg-coralHover text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition">
+          Book Now
+        </button>
+      </div>
+
+      <!-- Mobile Menu Button -->
+      <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+        ☰
+      </button>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-3 text-sm font-medium">
+      <button onclick="navigate('home')" class="block w-full text-left py-1.5 text-slate-700">Home</button>
+      <button onclick="navigate('services')" class="block w-full text-left py-1.5 text-slate-700">Services</button>
+      <button onclick="navigate('team')" class="block w-full text-left py-1.5 text-slate-700">Our Team</button>
+      <button onclick="navigate('about')" class="block w-full text-left py-1.5 text-slate-700">About</button>
+      <button onclick="navigate('contact')" class="block w-full text-left py-1.5 text-slate-700">Contact</button>
+      <hr class="border-slate-200">
+      <a href="login.html" class="block w-full text-left py-1.5 text-tealPrimary">Login / Sign Up</a>
+      <button onclick="openBookingModal()" class="w-full bg-coralCTA text-white py-2.5 rounded-full font-semibold">Book Now</button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-grow">
+
+    <!-- ==================== 1. HOME PAGE (/) ==================== -->
+    <section id="page-home" class="page-section active">
+      <!-- Hero -->
+      <div class="bg-gradient-to-br from-teal-50 via-white to-orange-50/40 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <span class="inline-block bg-mintSoft text-tealPrimary text-xs font-bold px-3 py-1 rounded-full mb-4">
+              AAHA Accredited • Fear Free Certified
+            </span>
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-slate-900 leading-tight mb-5">
+              Compassionate Care for Every Tail &amp; Whisker.
+            </h1>
+            <p class="text-lg text-slate-600 mb-8 max-w-xl">
+              Book veterinary check-ups, vaccinations, grooming, and specialized care online in under 60 seconds—with upfront pricing and trusted local vets.
+            </p>
+            <div class="flex flex-wrap gap-4">
+              <button onclick="openBookingModal()" class="bg-coralCTA hover:bg-coralHover text-white font-semibold px-7 py-3.5 rounded-full shadow-md transition">
+                Book an Appointment
+              </button>
+              <button onclick="navigate('services')" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold px-7 py-3.5 rounded-full transition">
+                Explore Services
+              </button>
+            </div>
+          </div>
+          <div class="relative">
+            <img src="https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?auto=format&fit=crop&w=900&q=80"
+                 alt="Veterinarian smiling with a healthy dog"
+                 class="rounded-2xl shadow-xl w-full h-[380px] object-cover" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Service Highlights -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="flex justify-between items-end mb-8">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Quick Service Highlights</h2>
+            <p class="text-slate-600 mt-1">Select a service to jump straight into booking.</p>
+          </div>
+          <button onclick="navigate('services')" class="text-sm font-semibold text-tealPrimary hover:underline">View all services →</button>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div onclick="openBookingModal('Comprehensive Vet Check-up')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-tealPrimary hover:shadow-md transition">
+            <div class="w-12 h-12 rounded-xl bg-mintSoft text-tealPrimary flex items-center justify-center text-2xl mb-4">🩺</div>
+            <h3 class="font-bold text-lg mb-1">Veterinary Check-ups</h3>
+            <p class="text-sm text-slate-600 mb-4">Full nose-to-tail physical exams and wellness plans.</p>
+            <span class="text-sm font-semibold text-tealPrimary">Book Now →</span>
+          </div>
+          <div onclick="openBookingModal('Core & Lifestyle Vaccinations')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-tealPrimary hover:shadow-md transition">
+            <div class="w-12 h-12 rounded-xl bg-mintSoft text-tealPrimary flex items-center justify-center text-2xl mb-4">💉</div>
+            <h3 class="font-bold text-lg mb-1">Vaccinations</h3>
+            <p class="text-sm text-slate-600 mb-4">Rabies, DHPP, FVRCP, and digital immunization logs.</p>
+            <span class="text-sm font-semibold text-tealPrimary">Book Now →</span>
+          </div>
+          <div onclick="openBookingModal('Full Spa Grooming')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-tealPrimary hover:shadow-md transition">
+            <div class="w-12 h-12 rounded-xl bg-mintSoft text-tealPrimary flex items-center justify-center text-2xl mb-4">✂️</div>
+            <h3 class="font-bold text-lg mb-1">Grooming</h3>
+            <p class="text-sm text-slate-600 mb-4">Gentle baths, breed-specific cuts, and nail trims.</p>
+            <span class="text-sm font-semibold text-tealPrimary">Book Now →</span>
+          </div>
+          <div onclick="openBookingModal('Dental Cleaning & Surgery')" class="cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-tealPrimary hover:shadow-md transition">
+            <div class="w-12 h-12 rounded-xl bg-mintSoft text-tealPrimary flex items-center justify-center text-2xl mb-4">🦷</div>
+            <h3 class="font-bold text-lg mb-1">Dental &amp; Surgery</h3>
+            <p class="text-sm text-slate-600 mb-4">Ultrasonic dental scaling and modern surgical suites.</p>
+            <span class="text-sm font-semibold text-tealPrimary">Book Now →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- How It Works -->
+      <div class="bg-white border-y border-slate-200 py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-10">How It Works</h2>
+          <div class="grid md:grid-cols-3 gap-8">
+            <div class="p-6">
+              <div class="w-12 h-12 mx-auto rounded-full bg-tealPrimary text-white font-bold text-lg flex items-center justify-center mb-4">1</div>
+              <h3 class="font-bold text-lg mb-2">Create Pet Profile</h3>
+              <p class="text-sm text-slate-600">Add your pet's breed, age, allergies, and vaccine history once.</p>
+            </div>
+            <div class="p-6">
+              <div class="w-12 h-12 mx-auto rounded-full bg-tealPrimary text-white font-bold text-lg flex items-center justify-center mb-4">2</div>
+              <h3 class="font-bold text-lg mb-2">Pick Service &amp; Slot</h3>
+              <p class="text-sm text-slate-600">Choose your preferred vet or groomer and a real-time available slot.</p>
+            </div>
+            <div class="p-6">
+              <div class="w-12 h-12 mx-auto rounded-full bg-tealPrimary text-white font-bold text-lg flex items-center justify-center mb-4">3</div>
+              <h3 class="font-bold text-lg mb-2">Visit Clinic</h3>
+              <p class="text-sm text-slate-600">Skip the waiting room paperwork and get instant digital visit notes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trust Signals -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center mb-10">
+          <p class="text-amber-500 font-bold text-lg">★★★★★ 4.9 / 5 Average Rating</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Trusted by Local Pet Parents</h2>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6 mb-10">
+          <div class="bg-white p-6 rounded-2xl border border-slate-200">
+            <p class="text-amber-500 text-sm mb-2">★★★★★</p>
+            <p class="text-sm text-slate-700 mb-4">"Booking online took 30 seconds, and the clinic team was so gentle with my anxious rescue cat."</p>
+            <p class="text-xs font-bold text-slate-900">— Maria S., Cat Owner</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-slate-200">
+            <p class="text-amber-500 text-sm mb-2">★★★★★</p>
+            <p class="text-sm text-slate-700 mb-4">"Upfront pricing with zero surprises. Best grooming and wellness clinic in town."</p>
+            <p class="text-xs font-bold text-slate-900">— Daniel K., Golden Retriever Owner</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-slate-200">
+            <p class="text-amber-500 text-sm mb-2">★★★★★</p>
+            <p class="text-sm text-slate-700 mb-4">"They handled our puppy's emergency visit immediately. Forever grateful to the PetCare team."</p>
+            <p class="text-xs font-bold text-slate-900">— Priya R., Beagle Owner</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-4 text-xs font-semibold text-tealPrimary">
+          <span class="bg-mintSoft px-4 py-2 rounded-full">✓ State Licensed Veterinarians</span>
+          <span class="bg-mintSoft px-4 py-2 rounded-full">✓ Fear Free Certified Practice</span>
+          <span class="bg-mintSoft px-4 py-2 rounded-full">✓ AAHA Accredited Facility</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. SERVICES & PRICING PAGE (/services) ==================== -->
+    <section id="page-services" class="page-section py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-8">
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Services &amp; Pricing</h1>
+          <p class="text-slate-600 mt-2">Transparent, upfront starting prices with no hidden clinic fees.</p>
+        </div>
+
+        <!-- Search & Category Filters -->
+        <div class="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center mb-8">
+          <div class="flex flex-wrap gap-2" id="serviceFilters">
+            <button onclick="filterServices('All')" class="svc-filter bg-tealPrimary text-white px-4 py-2 rounded-full text-sm font-medium">All</button>
+            <button onclick="filterServices('Medical')" class="svc-filter bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-full text-sm font-medium hover:border-tealPrimary">Medical</button>
+            <button onclick="filterServices('Grooming')" class="svc-filter bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-full text-sm font-medium hover:border-tealPrimary">Grooming</button>
+            <button onclick="filterServices('Preventive Care')" class="svc-filter bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-full text-sm font-medium hover:border-tealPrimary">Preventive Care</button>
+            <button onclick="filterServices('Boarding')" class="svc-filter bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-full text-sm font-medium hover:border-tealPrimary">Boarding</button>
+          </div>
+          <input id="serviceSearch" oninput="renderServices()" type="text" placeholder="Search services..."
+                 class="w-full md:w-72 px-4 py-2 rounded-full border border-slate-300 text-sm focus:outline-none focus:border-tealPrimary bg-white" />
+        </div>
+
+        <!-- Service Cards Grid -->
+        <div id="servicesGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <p class="text-slate-500 col-span-full">Loading clinic services...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. VETERINARIANS & STAFF PAGE (/team) ==================== -->
+    <section id="page-team" class="page-section py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-10">
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Veterinarians &amp; Staff</h1>
+          <p class="text-slate-600 mt-2">Click any team member to view their full bio, clinic schedule, and book directly.</p>
+        </div>
+        <div id="teamGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ABOUT US & GALLERY PAGE (/about) ==================== -->
+    <section id="page-about" class="page-section py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Story & Mission -->
+        <div class="grid lg:grid-cols-2 gap-10 items-center mb-14">
+          <div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-4">Our Story &amp; Mission</h1>
+            <p class="text-slate-600 mb-4">
+              Founded in 2014, PetCare was built around a simple belief: veterinary visits shouldn't be stressful for pets or confusing for owners. We combine modern diagnostic medicine with Fear Free handling and seamless online scheduling.
+            </p>
+            <div class="grid sm:grid-cols-3 gap-4 mt-6">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 text-center">
+                <p class="text-2xl font-extrabold text-tealPrimary">15,000+</p>
+                <p class="text-xs text-slate-600 mt-1">Pets Treated</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 text-center">
+                <p class="text-2xl font-extrabold text-tealPrimary">12+ Yrs</p>
+                <p class="text-xs text-slate-600 mt-1">Operating</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 text-center">
+                <p class="text-2xl font-extrabold text-tealPrimary">98%</p>
+                <p class="text-xs text-slate-600 mt-1">Client Satisfaction</p>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">Core Values</h2>
+            <div>
+              <h3 class="font-bold text-tealPrimary text-sm">Fear Free Handling</h3>
+              <p class="text-sm text-slate-600">Separate dog and cat waiting areas, calming pheromones, and unhurried exams.</p>
+            </div>
+            <div>
+              <h3 class="font-bold text-tealPrimary text-sm">Transparent Care</h3>
+              <p class="text-sm text-slate-600">Clear treatment plans, upfront pricing, and digital access to all medical records.</p>
+            </div>
+            <div>
+              <h3 class="font-bold text-tealPrimary text-sm">Preventive First</h3>
+              <p class="text-sm text-slate-600">Proactive wellness checks and vaccination reminders to keep pets thriving longer.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Facility Gallery -->
+        <div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <h2 class="text-2xl font-bold text-slate-900">Facility Gallery</h2>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="filterGallery('All')" class="gal-filter bg-tealPrimary text-white px-4 py-1.5 rounded-full text-sm font-medium">All</button>
+              <button onclick="filterGallery('Exam Rooms')" class="gal-filter bg-white border border-slate-200 text-slate-700 px-4 py-1.5 rounded-full text-sm font-medium">Exam Rooms</button>
+              <button onclick="filterGallery('Grooming Stations')" class="gal-filter bg-white border border-slate-200 text-slate-700 px-4 py-1.5 rounded-full text-sm font-medium">Grooming Stations</button>
+              <button onclick="filterGallery('Waiting Areas')" class="gal-filter bg-white border border-slate-200 text-slate-700 px-4 py-1.5 rounded-full text-sm font-medium">Waiting Areas</button>
+            </div>
+          </div>
+          <div id="galleryGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. CONTACT & LOCATION PAGE (/contact) ==================== -->
+    <section id="page-contact" class="page-section py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-10">
+          <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Contact &amp; Location</h1>
+          <p class="text-slate-600 mt-2">Visit our clinic, call us directly, or send a non-urgent inquiry.</p>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-10">
+          <!-- Left: Map & Contact Details -->
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <iframe
+                title="PetCare Clinic Location — ACLC College of Bukidnon"
+                src="https://maps.google.com/maps?q=ACLC%20College%20of%20Bukidnon,%20Valencia%20City,%20Bukidnon&amp;t=&amp;z=17&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+                class="w-full h-64 border-0"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"></iframe>
+              <div class="p-5">
+                <h3 class="font-bold text-slate-900">TS Building, 3535 Sayre Hwy, Hagkol, Valencia City, 8709 Bukidnon</h3>
+                <p class="text-sm text-slate-600 mt-1">
+                  <strong>Landmark:</strong> ACLC College of Bukidnon (Sayre Highway, Hagkol). Free dedicated parking available for pet owners.
+                </p>
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=ACLC+College+of+Bukidnon,+Valencia+City,+Bukidnon" target="_blank" class="inline-block mt-3 text-sm font-semibold text-tealPrimary hover:underline">
+                  Get Directions →
+                </a>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+              <h3 class="font-bold text-lg text-slate-900">Contact Details &amp; Hours</h3>
+              <div class="text-sm space-y-2 text-slate-700">
+                <p><strong>General Line:</strong> <a href="tel:5552345678" class="text-tealPrimary font-semibold hover:underline">(555) 234-5678</a></p>
+                <p><strong>24/7 Emergency:</strong> <a href="tel:5559117387" class="text-red-600 font-semibold hover:underline">(555) 911-PETS</a></p>
+                <p><strong>Email:</strong> <a href="mailto:care@petcareclinic.com" class="text-tealPrimary hover:underline">care@petcareclinic.com</a></p>
+              </div>
+              <hr class="border-slate-200">
+              <table class="w-full text-sm text-slate-600">
+                <tr><td class="py-1 font-medium text-slate-800">Mon – Fri</td><td class="text-right">8:00 AM – 7:00 PM</td></tr>
+                <tr><td class="py-1 font-medium text-slate-800">Saturday</td><td class="text-right">9:00 AM – 5:00 PM</td></tr>
+                <tr><td class="py-1 font-medium text-slate-800">Sunday</td><td class="text-right">Emergency Only</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right: Inquiry Form -->
+          <div class="bg-white p-8 rounded-2xl border border-slate-200 h-fit">
+            <h2 class="text-xl font-bold text-slate-900 mb-2">Send a Non-Urgent Inquiry</h2>
+            <p class="text-sm text-slate-600 mb-6">For medical emergencies, please call our 24/7 hotline instead.</p>
+            <form id="inquiryForm" onsubmit="handleInquirySubmit(event)" class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                <input required id="inqName" type="text" placeholder="Jane Doe" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tealPrimary" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                <input required id="inqEmail" type="email" placeholder="jane@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tealPrimary" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Subject</label>
+                <select id="inqSubject" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tealPrimary bg-white">
+                  <option>General Question</option>
+                  <option>Pricing &amp; Services</option>
+                  <option>Records Request</option>
+                  <option>Boarding Inquiry</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Message</label>
+                <textarea required id="inqMessage" rows="4" placeholder="How can we help you and your pet?" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-tealPrimary"></textarea>
+              </div>
+              <button id="inqSubmitBtn" type="submit" class="w-full bg-tealPrimary hover:bg-tealDark text-white font-semibold py-3 rounded-xl transition">
+                Send Message
+              </button>
+              <div id="inquirySuccess" class="hidden p-3 rounded-xl bg-mintSoft text-tealPrimary text-sm font-medium text-center">
+                ✓ Thank you! Your message has been sent. We'll reply within 1 business day.
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== GLOBAL FOOTER ==================== -->
+  <footer class="bg-slate-900 text-slate-300 py-12 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-8 text-sm">
+      <div>
+        <div class="font-heading font-extrabold text-xl text-white mb-2">🐾 PetCare</div>
+        <p class="text-slate-400">Compassionate veterinary medicine, grooming, and effortless online booking.</p>
+      </div>
+      <div>
+        <h4 class="font-bold text-white mb-3">Operating Hours</h4>
+        <p>Mon–Fri: 8:00 AM – 7:00 PM</p>
+        <p>Sat: 9:00 AM – 5:00 PM</p>
+        <p>Sun: 24/7 Emergency Only</p>
+      </div>
+      <div>
+        <h4 class="font-bold text-white mb-3">Clinic Address</h4>
+        <p>TS Building, 3535 Sayre Hwy, Hagkol</p>
+        <p>Valencia City, 8709 Bukidnon</p>
+        <p class="mt-1">General: (555) 234-5678</p>
+        <p>Emergency: (555) 911-PETS</p>
+      </div>
+      <div>
+        <h4 class="font-bold text-white mb-3">Quick Links</h4>
+        <div class="flex flex-col space-y-1.5">
+          <button onclick="navigate('services')" class="text-left hover:text-white">Services &amp; Pricing</button>
+          <button onclick="navigate('team')" class="text-left hover:text-white">Our Team</button>
+          <button onclick="navigate('about')" class="text-left hover:text-white">About &amp; Gallery</button>
+          <button onclick="navigate('contact')" class="text-left hover:text-white">Contact</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== STAFF PROFILE MODAL ==================== -->
+  <div id="staffModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 relative shadow-2xl">
+      <button onclick="closeModal('staffModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">✕</button>
+      <div id="staffModalContent"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GALLERY LIGHTBOX MODAL ==================== -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <button onclick="closeModal('lightboxModal')" class="absolute top-5 right-6 text-white text-3xl">✕</button>
+    <div class="max-w-3xl w-full text-center">
+      <img id="lightboxImg" src="" alt="" class="max-h-[75vh] mx-auto rounded-xl shadow-2xl" />
+      <p id="lightboxCaption" class="text-white text-sm mt-4 font-medium"></p>
+    </div>
+  </div>
+
+  <!-- ==================== QUICK BOOKING MODAL ==================== -->
+  <div id="bookingModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
+      <button onclick="closeModal('bookingModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">✕</button>
+      <h3 class="text-xl font-bold text-slate-900 mb-1">Book an Appointment</h3>
+      <p class="text-xs text-slate-500 mb-5">Continue to the Pet Owner Portal to finalize your slot.</p>
+      <form onsubmit="handleQuickBook(event)" class="space-y-4 text-sm">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Selected Service</label>
+          <input id="bookServiceInput" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Preferred Provider</label>
+          <input id="bookProviderInput" type="text" value="First Available" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Preferred Date</label>
+          <input required type="date" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <button type="submit" class="w-full bg-coralCTA hover:bg-coralHover text-white font-semibold py-2.5 rounded-xl transition">
+          Continue to Login &amp; Book
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // --- LIVE SERVICES DATA FROM MYSQL ---
+    let servicesData = [];
+
+    async function loadPublicServices() {
+      try {
+        const res = await fetch('api/services.php?active=1');
+        const json = await res.json();
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load services');
+
+        servicesData = json.data.map(s => ({
+          title: s.title,
+          category: s.category,
+          duration: Number(s.duration_minutes) >= 1440 ? 'Per Night' : `${s.duration_minutes} mins`,
+          price: `$${Number(s.base_price).toFixed(0)}`,
+          desc: s.description || '',
+          includes: Array.isArray(s.inclusions) ? s.inclusions : []
+        }));
+
+        renderServices();
+      } catch (err) {
+        console.error('Error loading public services:', err);
+        document.getElementById('servicesGrid').innerHTML =
+          '<p class="text-slate-500 col-span-full">Unable to load clinic services right now.</p>';
+      }
+    }
+
+    // --- LOCAL TEAM PHOTOS (Put files inside C:\xampp\htdocs\PetCare\images\team\) ---
+    const teamData = [
+      {
+        name: "Reijane Aylo",
+        creds: "Clinic Director / Master Admin",
+        spec: "Clinic Operations & Care Coordination",
+        exp: "Lead Administrator",
+        days: "Mon – Fri",
+        bio: "Leads the PetCare clinic team, overseeing scheduling, client care standards, and patient records.",
+        img: "images/team/reijane.jpg"
+      },
+      {
+        name: "Alfie Hilario",
+        creds: "DVM",
+        spec: "Dermatology & Allergies",
+        exp: "8 Years",
+        days: "Tue, Wed, Fri, Sat",
+        bio: "Helps pets overcome chronic skin allergies, ear infections, and autoimmune conditions.",
+        img: "images/team/member2.jpg"
+      },
+      {
+        name: "Joe Vincent Bernal",
+        creds: "DVM, ABVP",
+        spec: "Exotics & Small Mammals",
+        exp: "9 Years",
+        days: "Mon, Wed, Thu, Sat",
+        bio: "Dedicated to rabbits, birds, reptiles, and feline internal medicine.",
+        img: "images/team/member3.jpg"
+      },
+      {
+        name: "RHPrincess Alarcon-Caupit Duron",
+        creds: "Certified Master Groomer",
+        spec: "Fear Free Grooming",
+        exp: "7 Years",
+        days: "Mon – Fri",
+        bio: "Specializes in anxious pets, double-coated breeds, and gentle senior dog grooming.",
+        img: "images/team/member4.jpg"
+      }
+    ];
+
+    const galleryData = [
+      { category: "Exam Rooms", caption: "Modern Fear Free Exam Suite", img: "https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?auto=format&fit=crop&w=700&q=80" },
+      { category: "Grooming Stations", caption: "Hydro-Massage Grooming Spa", img: "https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=700&q=80" },
+      { category: "Waiting Areas", caption: "Separate Cat & Dog Lounge", img: "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=700&q=80" },
+      { category: "Exam Rooms", caption: "Digital Diagnostics & Dental Suite", img: "https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=700&q=80" }
+    ];
+
+    let activeServiceCategory = 'All';
+    let activeGalleryCategory = 'All';
+
+    // Offline SVG initials fallback if a local team photo is missing
+    function getInitialsSvg(name) {
+      const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#CCFBF1"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#0F766E" font-family="sans-serif" font-size="64" font-weight="700">${initials}</text></svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // --- NAVIGATION ---
+    function navigate(pageId) {
+      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('page-' + pageId).classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.toggle('text-tealPrimary', link.dataset.nav === pageId);
+        link.classList.toggle('font-bold', link.dataset.nav === pageId);
+      });
+      document.getElementById('mobileMenu').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    // --- SERVICES ---
+    function filterServices(cat) {
+      activeServiceCategory = cat;
+      document.querySelectorAll('.svc-filter').forEach(btn => {
+        const active = btn.textContent === cat;
+        btn.className = active
+          ? 'svc-filter bg-tealPrimary text-white px-4 py-2 rounded-full text-sm font-medium'
+          : 'svc-filter bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-full text-sm font-medium hover:border-tealPrimary';
+      });
+      renderServices();
+    }
+
+    function renderServices() {
+      const q = document.getElementById('serviceSearch').value.toLowerCase();
+      const filtered = servicesData.filter(s =>
+        (activeServiceCategory === 'All' || s.category === activeServiceCategory) &&
+        (s.title.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q))
+      );
+      document.getElementById('servicesGrid').innerHTML = filtered.map(s => `
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 flex flex-col justify-between hover:shadow-md transition">
+          <div>
+            <div class="flex justify-between items-center mb-3">
+              <span class="text-xs font-bold bg-mintSoft text-tealPrimary px-3 py-1 rounded-full">${s.category}</span>
+              <span class="text-xs text-slate-500">⏱ ${s.duration}</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">${s.title}</h3>
+            <p class="text-sm text-slate-600 mt-1 mb-4">${s.desc}</p>
+            <ul class="text-xs text-slate-600 space-y-1.5 mb-5">
+              ${s.includes.map(i => `<li>✓ ${i}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-500 block">Starting at</span>
+              <span class="text-xl font-extrabold text-slate-900">${s.price}</span>
+            </div>
+            <button onclick="openBookingModal('${s.title.replace(/'/g, "\\'")}')" class="bg-coralCTA hover:bg-coralHover text-white text-xs font-semibold px-4 py-2.5 rounded-full transition">
+              Book This Service
+            </button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-slate-500 col-span-full">No services match your search.</p>';
+    }
+
+    // --- TEAM ---
+    function renderTeam() {
+      document.getElementById('teamGrid').innerHTML = teamData.map((t, idx) => `
+        <div onclick="openStaffModal(${idx})" class="cursor-pointer bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-md transition">
+          <img src="${t.img}" alt="${t.name}"
+               onerror="this.onerror=null; this.src='${getInitialsSvg(t.name)}';"
+               class="w-full h-56 object-cover object-top" />
+          <div class="p-5">
+            <h3 class="font-bold text-lg text-slate-900">${t.name}</h3>
+            <p class="text-xs font-semibold text-tealPrimary">${t.creds}</p>
+            <p class="text-sm text-slate-600 mt-2">${t.spec}</p>
+            <span class="inline-block mt-4 text-xs font-semibold text-coralCTA">View Profile &amp; Schedule →</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openStaffModal(idx) {
+      const t = teamData[idx];
+      document.getElementById('staffModalContent').innerHTML = `
+        <div class="flex items-center gap-4 mb-4">
+          <img src="${t.img}" alt="${t.name}"
+               onerror="this.onerror=null; this.src='${getInitialsSvg(t.name)}';"
+               class="w-16 h-16 rounded-full object-cover object-top shrink-0" />
+          <div>
+            <h3 class="text-xl font-bold text-slate-900">${t.name}</h3>
+            <p class="text-sm font-semibold text-tealPrimary">${t.creds} • ${t.spec}</p>
+          </div>
+        </div>
+        <p class="text-sm text-slate-600 mb-4">${t.bio}</p>
+        <div class="bg-slate-50 p-4 rounded-xl text-sm space-y-1 mb-5">
+          <p><strong>Experience:</strong> ${t.exp}</p>
+          <p><strong>Clinic Days:</strong> ${t.days}</p>
+        </div>
+        <button onclick="closeModal('staffModal'); openBookingModal('General Consultation', '${t.name.replace(/'/g, "\\'")}')" class="w-full bg-coralCTA hover:bg-coralHover text-white font-semibold py-2.5 rounded-xl transition">
+          Book with ${t.name}
+        </button>
+      `;
+      document.getElementById('staffModal').classList.remove('hidden');
+    }
+
+    // --- GALLERY ---
+    function filterGallery(cat) {
+      activeGalleryCategory = cat;
+      document.querySelectorAll('.gal-filter').forEach(btn => {
+        const active = btn.textContent === cat;
+        btn.className = active
+          ? 'gal-filter bg-tealPrimary text-white px-4 py-1.5 rounded-full text-sm font-medium'
+          : 'gal-filter bg-white border border-slate-200 text-slate-700 px-4 py-1.5 rounded-full text-sm font-medium';
+      });
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const items = galleryData.filter(g => activeGalleryCategory === 'All' || g.category === activeGalleryCategory);
+      document.getElementById('galleryGrid').innerHTML = items.map(g => `
+        <div onclick="openLightbox('${g.img}', '${g.caption}')" class="cursor-pointer group relative rounded-2xl overflow-hidden border border-slate-200">
+          <img src="${g.img}" alt="${g.caption}" class="w-full h-56 object-cover group-hover:scale-105 transition duration-300" />
+          <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
+            <p class="text-xs font-semibold text-mintSoft">${g.category}</p>
+            <p class="text-sm font-bold">${g.caption}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openLightbox(img, caption) {
+      document.getElementById('lightboxImg').src = img;
+      document.getElementById('lightboxCaption').textContent = caption;
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    // --- BOOKING & INQUIRY FORMS ---
+    function openBookingModal(service = 'Veterinary Check-up', provider = 'First Available') {
+      document.getElementById('bookServiceInput').value = service;
+      document.getElementById('bookProviderInput').value = provider;
+      document.getElementById('bookingModal').classList.remove('hidden');
+    }
+
+    function handleQuickBook(e) {
+      e.preventDefault();
+      window.location.href = 'login.html';
+    }
+
+    async function handleInquirySubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('inqSubmitBtn');
+      const successBox = document.getElementById('inquirySuccess');
+      successBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      try {
+        const res = await fetch('api/inquiries.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: document.getElementById('inqName').value.trim(),
+            email: document.getElementById('inqEmail').value.trim(),
+            subject: document.getElementById('inqSubject').value,
+            message: document.getElementById('inqMessage').value.trim()
+          })
+        });
+        const json = await res.json();
+
+        if (res.ok && json.status === 'created') {
+          successBox.classList.remove('hidden');
+          e.target.reset();
+        } else {
+          alert('Could not send inquiry: ' + (json.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Could not reach api/inquiries.php.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Message';
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // --- INIT ---
+    loadPublicServices();
+    renderTeam();
+    renderGallery();
+    navigate('home');
+  </script>
+</body>
+</html>
