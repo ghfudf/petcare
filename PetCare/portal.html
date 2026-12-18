@@ -476,7 +476,10 @@
       try {
         return JSON.parse(text);
       } catch {
-        throw new Error(text || `HTTP ${res.status}`);
+        if (text.includes('Vercel Security Checkpoint') || res.status === 403) {
+          throw new Error('Request was temporarily blocked by Vercel Security. Please wait a moment and try again.');
+        }
+        throw new Error(`Unexpected server response (HTTP ${res.status}).`);
       }
     }
 
@@ -982,7 +985,7 @@
       const pet = getPet(a.petId, a.petName, a.petBreed);
       const win = window.open('', '_blank', 'width=600,height=700');
       if (!win) {
-        alert('Pop-up blocked. Please allow pop-ups for localhost to print your receipt.');
+        alert('Pop-up blocked. Please allow pop-ups to print your receipt.');
         return;
       }
       win.document.write(`
@@ -1249,16 +1252,10 @@
       window.location.href = 'login.html';
     }
 
-    // --- INIT & AUTO-REFRESH ---
+    // --- INIT ---
     updateNotifBadge();
     showView('dashboard');
     checkSession();
-
-    setInterval(() => {
-      if (!document.hidden && CURRENT_OWNER_ID) {
-        loadAppointments();
-      }
-    }, 6000);
   </script>
 </body>
 </html>
