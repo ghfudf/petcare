@@ -575,6 +575,27 @@
       }
     }
 
+    async function loadNotifications() {
+      try {
+        const res = await fetch('api/notifications.php');
+        const json = await parseJsonSafe(res);
+        if (json.status !== 'ok') throw new Error(json.error || 'Failed to load notifications');
+
+        notifications = json.data.map(n => ({
+          id: Number(n.notification_id),
+          title: n.title,
+          body: n.message,
+          time: n.created_at ? n.created_at.slice(0, 16) : '',
+          unread: !Boolean(Number(n.is_read))
+        }));
+
+        updateNotifBadge();
+        renderNotifications();
+      } catch (err) {
+        console.error('Error loading notifications:', err);
+      }
+    }
+
     // --- NAVIGATION & LAYOUT ---
     const viewTitles = {
       dashboard: 'Owner Dashboard',
@@ -883,15 +904,7 @@
         const json = await parseJsonSafe(res);
 
         if (res.ok && json.status === 'created') {
-          notifications.unshift({
-            id: Date.now(),
-            title: `Booking ${json.booking_code} Submitted`,
-            body: `${getPet(bookingState.petId).name}’s ${bookingState.service} on ${bookingState.date} at ${bookingState.time} is pending approval.`,
-            time: 'Just now',
-            unread: true
-          });
-          updateNotifBadge();
-          await loadAppointments();
+          await Promise.all([loadAppointments(), loadNotifications()]);
           activeApptTab = 'Pending Approval';
           showView('appointments');
         } else {
@@ -1192,7 +1205,16 @@
       `).join('') : '<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">No notifications yet.</div>';
     }
 
-    function markAllRead() {
+    async function markAllRead() {
+      try {
+        await fetch('api/notifications.php', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+      } catch (err) {
+        console.error('Error marking notifications read:', err);
+      }
       notifications.forEach(n => n.unread = false);
       updateNotifBadge();
       renderNotifications();
@@ -1240,7 +1262,7 @@
           .toUpperCase()
           .slice(0, 2);
 
-        await Promise.all([loadPets(), loadServices()]);
+        await Promise.all([loadPets(), loadServices(), loadNotifications()]);
         await loadAppointments();
       } catch (err) {
         window.location.href = 'login.html';
