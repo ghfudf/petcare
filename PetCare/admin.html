@@ -408,7 +408,10 @@
       try {
         return JSON.parse(text);
       } catch {
-        throw new Error(text || `HTTP ${res.status}`);
+        if (text.includes('Vercel Security Checkpoint') || res.status === 403) {
+          throw new Error('Request was temporarily blocked by Vercel Security. Please wait a moment and try again.');
+        }
+        throw new Error(`Unexpected server response (HTTP ${res.status}).`);
       }
     }
 
@@ -1075,16 +1078,10 @@
       window.location.href = 'login.html';
     }
 
-    // --- INIT & AUTO-REFRESH ---
+    // --- INIT ---
     setApptViewMode('table');
     showView('overview');
     checkSession();
-
-    setInterval(() => {
-      if (!document.hidden) {
-        loadAppointments();
-      }
-    }, 6000);
   </script>
 </body>
 </html>
