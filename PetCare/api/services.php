@@ -1,6 +1,6 @@
-<?php
-session_start();
+\<?php
 require_once 'db.php';
+session_start();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
